@@ -200,7 +200,7 @@ integration = [
     pytest.mark.ckan_config(
         "scheming.dataset_schemas", "ckanext.actor_registry.examples:actor_registry_schema.yaml"),
     pytest.mark.ckan_config("scheming.presets", "ckanext.scheming:presets.json"),
-    pytest.mark.usefixtures("with_plugins", "clean_db", "actor_registry_db"),
+    pytest.mark.usefixtures("with_plugins", "clean_db", "actor_registry_db", "restore_option"),
 ]
 
 

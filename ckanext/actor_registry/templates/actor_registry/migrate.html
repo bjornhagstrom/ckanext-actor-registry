@@ -61,14 +61,14 @@
     {% set counts = data.counts %}
     <section class="mb-4" data-migration-overview>
       <h2 class="h4">{{ _('Overview') }}</h2>
-      <table class="table table-sm w-auto">
+      <div class="table-responsive"><table class="table table-sm w-auto">
         <tbody>
           <tr><th scope="row">{{ _('Datasets with contact details only in free-text fields') }}</th><td data-count="free_text"><strong>{{ counts.remaining + counts.skipped }}</strong></td></tr>
           <tr><th scope="row">{{ _('of which skipped') }}</th><td data-count="skipped">{{ counts.skipped }}{% if counts.skipped %} · <a href="{{ h.url_for('actor_registry.migrate_index', show_skipped=1) }}#skipped">{{ _('Show') }}</a>{% endif %}</td></tr>
           <tr><th scope="row">{{ _('Datasets linked to a contact point') }}</th><td data-count="linked">{{ counts.linked }}</td></tr>
           <tr><th scope="row">{{ _('Datasets with no contact details at all') }}</th><td data-count="no_contact">{{ counts.no_contact }}{% if counts.no_contact %} · <a href="{{ h.url_for('actor_registry.todo_index', missing='contact_point') }}">{{ _('Add contact points') }}</a>{% endif %}</td></tr>
         </tbody>
-      </table>
+      </table></div>
     </section>
 
     <h2 class="h4">{{ _('Contact details to migrate') }}</h2>
@@ -176,7 +176,7 @@
       <section class="mt-4" id="skipped" data-migration-skipped>
         <h2 class="h4">{{ _('Skipped') }}</h2>
         {% if show_skipped %}
-          <table class="table table-sm">
+          <div class="table-responsive"><table class="table table-sm">
             <tbody>
               {% for item in data.skipped %}
                 <tr>
@@ -191,7 +191,7 @@
                 </tr>
               {% endfor %}
             </tbody>
-          </table>
+          </table></div>
         {% else %}
           <p><a href="{{ h.url_for('actor_registry.migrate_index', show_skipped=1) }}#skipped">{% trans count=data.skipped|length %}Show {{ count }} skipped dataset{% pluralize %}Show {{ count }} skipped datasets{% endtrans %}</a></p>
         {% endif %}
@@ -202,21 +202,22 @@
       <section class="mt-4 p-3 border rounded" id="close" data-migration-close>
         {% if closed %}
           <h2 class="h4">{{ _('Reopen the migration') }}</h2>
-          <p>{{ _('Shows the old contact fields again and uses them in the export for datasets without a contact point.') }}</p>
+          <p>{{ _('Shows the old contact fields and the old free-text publisher again, and uses them in the export for datasets without a contact point or a publisher from the registry.') }}</p>
           <form method="post" action="{{ h.url_for('actor_registry.migrate_reopen') }}">
             {{ h.csrf_input() }}
             <button type="submit" class="btn btn-secondary">{{ _('Reopen the migration') }}</button>
           </form>
         {% else %}
           <h2 class="h4">{{ _('Close the migration') }}</h2>
-          <p>{{ _("Closing hides the old contact fields (Maintainer, Author and ckanext-dcat's free-text contact point) in forms and on dataset pages, for everyone including sysadmins, and stops exporting them. Nothing is deleted: the values stay stored and are kept when a dataset is saved, and you can reopen the migration at any time. It takes effect at once, without a restart.") }}</p>
-          <p class="small text-muted">{{ _("Hiding works for fields that use the extension's snippets for old fields: legacy_contact.html for Maintainer and Author, legacy_dcat_contact.html for ckanext-dcat's contact point (added by ckan actor-registry schema). Other fields are not affected.") }}</p>
+          <p>{{ _("Closing hides the old contact fields (Maintainer, Author and ckanext-dcat's free-text contact point) and ckanext-dcat's free-text publisher in forms and on dataset pages, and stops exporting them; a sysadmin can still read them under a fold in the form. Nothing is deleted: the values stay stored and are kept when a dataset is saved, and you can reopen the migration at any time. It takes effect at once, without a restart.") }}</p>
+          <p class="small text-muted">{{ _("Hiding works for fields that use the extension's snippets for old fields: legacy_contact.html for Maintainer and Author, legacy_dcat_contact.html and legacy_dcat_publisher.html for ckanext-dcat's contact point and publisher (added by ckan actor-registry schema). Other fields are not affected.") }}</p>
           <form method="post" action="{{ h.url_for('actor_registry.migrate_close') }}">
             {{ h.csrf_input() }}
             {% if close_check.needs_confirmation %}
               <div class="alert alert-warning" data-close-warning>
                 <ul class="mb-2">
                   {% if close_check.no_contact_point %}<li>{% trans count=close_check.no_contact_point %}{{ count }} dataset will have no contact point in the export. A contact point is required in DCAT-AP.{% pluralize %}{{ count }} datasets will have no contact point in the export. A contact point is required in DCAT-AP.{% endtrans %}</li>{% endif %}
+                  {% if close_check.free_text_publisher %}<li>{% trans count=close_check.free_text_publisher %}{{ count }} dataset has its publisher only in free text: the export will give its organization as publisher instead.{% pluralize %}{{ count }} datasets have their publisher only in free text: the export will give their organization as publisher instead.{% endtrans %}</li>{% endif %}
                 </ul>
                 <div class="form-check">
                   <input class="form-check-input" type="checkbox" name="confirm" value="1" id="close-confirm">

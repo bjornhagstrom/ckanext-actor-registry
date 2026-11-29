@@ -12,7 +12,7 @@ from ckanext.actor_registry import language
 # The two scheming fields the registry links datasets through, and ckanext-dcat's
 # free-text contact point that the migration reads. Only these keys may be
 # interpolated into SQL below.
-_EXTRA_KEYS = ("publisher_actor_id", "contact_point_ids", "contact")
+_EXTRA_KEYS = ("publisher_actor_id", "contact_point_ids", "contact", "publisher")
 _extras_are_a_column = None
 
 

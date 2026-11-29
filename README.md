@@ -166,9 +166,11 @@ form only sends the fields in the schema, and CKAN then clears the others
 not shown on the page, but still in the database and in the API. To keep old
 values while you migrate, keep the fields in your schema with this
 extension's legacy snippets (`ckan actor-registry schema` does this for
-Maintainer, Author and ckanext-dcat's contact point, as does
-`actor_registry_migration_schema.yaml` for Maintainer and Author): shown while the migration is open and the
-dataset has no registry contact point, otherwise hidden but sent along with every save. Old values are **not** copied into the
+Maintainer, Author and ckanext-dcat's contact point and publisher, as does
+`actor_registry_migration_schema.yaml` for Maintainer and Author). In the form an old field is shown, with a request to
+move its details to the registry, only while the migration is open, the registry field that takes over is empty and the
+old field holds something; a dataset without old details gets only the registry's fields. Otherwise it is hidden (a
+sysadmin can read it under a fold) but sent along with every save. Old values are **not** copied into the
 registry automatically (see "Activating on an existing installation with
 datasets" below).
 
@@ -494,10 +496,13 @@ contact fields stay in it as legacy fields: ckanext-dcat's repeating `contact`
 (right after the new field, as *Contact points (free text)*, snippets
 `legacy_dcat_contact.html`) and CKAN's Author, Maintainer and their emails
 (snippets `legacy_contact.html`; without dcat's `contact`, the new field goes
-after them). A legacy field is never `required`, since it is hidden once the
-migration is closed. While the
-migration is open they are editable in the form, and shown on the page and
-exported as long as the dataset has no registry contact point; once the
+after them). Where the source has ckanext-dcat's repeating `publisher`, the copy gets the registry's
+`publisher_actor_id` right before it, and `publisher` stays as *Publisher (free text)* (snippets
+`legacy_dcat_publisher.html`); a source without it (an organization that is the publisher) gets no publisher field,
+unless you add `--with-publisher`, which puts `publisher_actor_id` right before the contact points. A
+legacy field is never `required`, since it is hidden once the migration is closed. While the migration is open the form
+shows a legacy field that holds something, with a request to move it, as long as the registry field that takes over is
+empty, and the page shows and exports it; once the
 migration is closed they are hidden and not exported, but sent along with every
 save so that the values are never cleared. Everything else is copied as it is.
 Nothing from the source schema ships with this extension: the copy is made from
@@ -544,12 +549,15 @@ depends on the complete dataset schema, validation and profile configuration.
 
 - registry list and edit pages, and inline publisher/contact creation, are
   available to any logged-in CKAN user, not just sysadmins -- the registry
-  holds shared, catalog-wide data meant for editors generally;
+  holds shared, catalog-wide data meant for editors generally. With
+  self-registration on (`ckan.auth.create_user_via_web = true`; off by
+  default) that includes anyone who creates an account;
 - merging two publishers is the one exception and stays restricted to CKAN
   sysadmins, since it is destructive and re-points datasets across the
   whole catalog rather than just the acting user's own organization;
-- deployments must set `ckan.csrf_protection.ignore_extensions = false` so
-  CKAN validates the CSRF tokens included by the management and inline forms;
+- on CKAN 2.11, deployments must set `ckan.csrf_protection.ignore_extensions = false`
+  so CKAN validates the CSRF tokens included by the management and inline forms
+  (CKAN 2.12 has no such option: every form is protected);
 - individual publisher and contact point display pages are readable wherever
   the CKAN site itself permits access;
 - input is validated on the server by one shared layer, for the forms, the inline
@@ -613,8 +621,8 @@ details change.
 **Closing the migration.** When you are done, a sysadmin closes the migration
 on the same page. The old contact fields (Maintainer, Author and, in a schema
 made by `ckan actor-registry schema`, ckanext-dcat's free-text contact point)
-are then hidden in forms and on dataset pages, for everyone including
-sysadmins, and are no longer exported; their values stay stored, and saving a
+and ckanext-dcat's free-text publisher, are then hidden in forms and on dataset pages (a sysadmin can read what they
+hold under a fold in the form) and are no longer exported; their values stay stored, and saving a
 dataset keeps them. It takes effect at
 once, without a restart, and the migration can be reopened. If datasets are
 still without a contact point, the page says how many and asks you to
@@ -625,8 +633,8 @@ confirm. Closing sets
 Hiding needs one thing in your schema: give the old fields the extension's
 snippets for old fields, which show them while the migration is open and the
 dataset has no contact point from the registry:
-`legacy_contact.html` for CKAN's own fields and `legacy_dcat_contact.html` for
-ckanext-dcat's `contact`. `ckan actor-registry schema` sets both for you; by
+`legacy_contact.html` for CKAN's own fields, `legacy_dcat_contact.html` for
+ckanext-dcat's `contact` and `legacy_dcat_publisher.html` for its `publisher`. `ckan actor-registry schema` sets them for you; by
 hand, it looks like this:
 
 ```yaml
@@ -639,8 +647,8 @@ hand, it looks like this:
 
 A schema without these fields has nothing to hide. A theme that overrides
 Scheming's `additional_info.html` block itself must leave out rows with
-`display_snippet: legacy_contact.html` or `legacy_dcat_contact.html` while the
-migration is closed or the dataset has registry contact points, as the
+`display_snippet: legacy_contact.html`, `legacy_dcat_contact.html` or `legacy_dcat_publisher.html` while the
+migration is closed or the dataset has the registry field that takes over (contact points, publisher), as the
 extension's own version does; otherwise the page shows what the export leaves
 out.
 

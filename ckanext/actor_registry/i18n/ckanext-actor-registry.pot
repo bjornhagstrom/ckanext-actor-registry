@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-17 17:52+0100\n"
+"POT-Creation-Date: 2026-11-19 16:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,51 +17,51 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: ckanext/actor_registry/actions.py:59 ckanext/actor_registry/actions.py:64
+#: ckanext/actor_registry/actions.py:59 ckanext/actor_registry/actions.py:66
 msgid "Translations must map each language to its name and description."
 msgstr ""
 
-#: ckanext/actor_registry/actions.py:69 ckanext/actor_registry/views.py:194
+#: ckanext/actor_registry/actions.py:71 ckanext/actor_registry/views.py:199
 #, python-brace-format
 msgid "The name in {language} is too long (at most {limit} characters)."
 msgstr ""
 
-#: ckanext/actor_registry/actions.py:73 ckanext/actor_registry/views.py:197
+#: ckanext/actor_registry/actions.py:75 ckanext/actor_registry/views.py:202
 #, python-brace-format
 msgid "The description in {language} needs a name in {language} too."
 msgstr ""
 
-#: ckanext/actor_registry/actions.py:76 ckanext/actor_registry/actions.py:78
-#: ckanext/actor_registry/actions.py:210 ckanext/actor_registry/actions.py:277
+#: ckanext/actor_registry/actions.py:78 ckanext/actor_registry/actions.py:80
+#: ckanext/actor_registry/actions.py:212 ckanext/actor_registry/actions.py:279
 msgid "Required."
 msgstr ""
 
-#: ckanext/actor_registry/actions.py:80
+#: ckanext/actor_registry/actions.py:82
 msgid "Cannot merge a publisher with itself."
 msgstr ""
 
-#: ckanext/actor_registry/actions.py:84
+#: ckanext/actor_registry/actions.py:86
 #, python-brace-format
 msgid "Unknown fields: {fields}"
 msgstr ""
 
-#: ckanext/actor_registry/actions.py:87
+#: ckanext/actor_registry/actions.py:89
 msgid "Name cannot be empty."
 msgstr ""
 
-#: ckanext/actor_registry/actions.py:95
+#: ckanext/actor_registry/actions.py:97
 msgid "The publisher to keep was not found, or is already inactive."
 msgstr ""
 
-#: ckanext/actor_registry/actions.py:99
+#: ckanext/actor_registry/actions.py:101
 msgid "The publisher to merge was not found, or is already inactive."
 msgstr ""
 
-#: ckanext/actor_registry/actions.py:214 ckanext/actor_registry/views.py:840
+#: ckanext/actor_registry/actions.py:216 ckanext/actor_registry/views.py:861
 msgid "The publisher was not found."
 msgstr ""
 
-#: ckanext/actor_registry/actions.py:281 ckanext/actor_registry/views.py:431
+#: ckanext/actor_registry/actions.py:283 ckanext/actor_registry/views.py:441
 msgid "The contact point was not found."
 msgstr ""
 
@@ -132,9 +132,9 @@ msgid "The dataset was not found."
 msgstr ""
 
 #: ckanext/actor_registry/contact_migration.py:445
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:33
-#: ckanext/actor_registry/views.py:396 ckanext/actor_registry/views.py:407
-#: ckanext/actor_registry/views.py:434 ckanext/actor_registry/views.py:500
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:35
+#: ckanext/actor_registry/views.py:401 ckanext/actor_registry/views.py:412
+#: ckanext/actor_registry/views.py:444 ckanext/actor_registry/views.py:516
 msgid "Name or role is required."
 msgstr ""
 
@@ -146,7 +146,7 @@ msgstr ""
 msgid "Select at least one dataset that still needs a contact point."
 msgstr ""
 
-#: ckanext/actor_registry/contact_migration.py:576
+#: ckanext/actor_registry/contact_migration.py:607
 msgid ""
 "Some datasets still have no contact point. Confirm that you want to close"
 " the migration anyway."
@@ -230,23 +230,23 @@ msgstr ""
 msgid "Description in {language}"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:288
+#: ckanext/actor_registry/views.py:293
 #, python-brace-format
 msgid "Tag: {name}"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:289
+#: ckanext/actor_registry/views.py:294
 #, python-brace-format
 msgid "Organization: {name}"
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/todo.html:132
 #: ckanext/actor_registry/templates/actor_registry/todo.html:135
-#: ckanext/actor_registry/views.py:297
+#: ckanext/actor_registry/views.py:302
 msgid "Missing"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:300
+#: ckanext/actor_registry/views.py:305
 msgid "Inactive or removed"
 msgstr ""
 
@@ -260,229 +260,229 @@ msgstr ""
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:6
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:7
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:47
-#: ckanext/actor_registry/views.py:310
+#: ckanext/actor_registry/views.py:315
 msgid "Contact points"
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:6
-#: ckanext/actor_registry/views.py:320
+#: ckanext/actor_registry/views.py:325
 msgid "Create contact points from the datasets"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:388 ckanext/actor_registry/views.py:415
-#: ckanext/actor_registry/views.py:444 ckanext/actor_registry/views.py:507
-#: ckanext/actor_registry/views.py:798 ckanext/actor_registry/views.py:824
-#: ckanext/actor_registry/views.py:852 ckanext/actor_registry/views.py:922
+#: ckanext/actor_registry/views.py:393 ckanext/actor_registry/views.py:420
+#: ckanext/actor_registry/views.py:454 ckanext/actor_registry/views.py:523
+#: ckanext/actor_registry/views.py:814 ckanext/actor_registry/views.py:840
+#: ckanext/actor_registry/views.py:873 ckanext/actor_registry/views.py:949
 msgid "The URI is already used by a publisher or contact point."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:392 ckanext/actor_registry/views.py:513
+#: ckanext/actor_registry/views.py:397 ckanext/actor_registry/views.py:529
 msgid "The URI is already used by a contact point."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:393
+#: ckanext/actor_registry/views.py:398
 msgid "The contact point has been created."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:422 ckanext/actor_registry/views.py:452
-#: ckanext/actor_registry/views.py:831 ckanext/actor_registry/views.py:860
+#: ckanext/actor_registry/views.py:432 ckanext/actor_registry/views.py:468
+#: ckanext/actor_registry/views.py:852 ckanext/actor_registry/views.py:887
 msgid "The URI is already in use."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:514
+#: ckanext/actor_registry/views.py:530
 msgid "The contact point has been updated."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:538
+#: ckanext/actor_registry/views.py:554
 #, python-brace-format
 msgid "The contact point \"{name}\" has been permanently deleted."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:572
+#: ckanext/actor_registry/views.py:588
 msgid "Both"
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/cleanup.html:74
 #: ckanext/actor_registry/templates/actor_registry/todo.html:42
 #: ckanext/actor_registry/templates/actor_registry/todo.html:117
-#: ckanext/actor_registry/views.py:573
+#: ckanext/actor_registry/views.py:589
 msgid "Publisher"
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/cleanup.html:74
 #: ckanext/actor_registry/templates/actor_registry/todo.html:43
 #: ckanext/actor_registry/templates/actor_registry/todo.html:117
-#: ckanext/actor_registry/views.py:574
+#: ckanext/actor_registry/views.py:590
 msgid "Contact point"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:575
+#: ckanext/actor_registry/views.py:591
 msgid "Either"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:589
+#: ckanext/actor_registry/views.py:605
 #, python-brace-format
 msgid "Datasets missing both a publisher and a contact point ({n})"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:590
+#: ckanext/actor_registry/views.py:606
 #, python-brace-format
 msgid "Datasets without a publisher ({n})"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:591
+#: ckanext/actor_registry/views.py:607
 #, python-brace-format
 msgid "Datasets without a contact point ({n})"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:592
+#: ckanext/actor_registry/views.py:608
 #, python-brace-format
 msgid "Datasets missing a publisher or a contact point ({n})"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:698
+#: ckanext/actor_registry/views.py:714
 #, python-brace-format
 msgid "{name} is now the publisher of {count} dataset."
 msgid_plural "{name} is now the publisher of {count} datasets."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ckanext/actor_registry/views.py:702
+#: ckanext/actor_registry/views.py:718
 #, python-brace-format
 msgid "{name} is now the contact point of {count} dataset."
 msgid_plural "{name} is now the contact point of {count} datasets."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ckanext/actor_registry/views.py:706
+#: ckanext/actor_registry/views.py:722
 #, python-brace-format
 msgid "{count} dataset already had a publisher and kept it."
 msgid_plural "{count} datasets already had a publisher and kept it."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ckanext/actor_registry/views.py:711
+#: ckanext/actor_registry/views.py:727
 #, python-brace-format
 msgid "{count} dataset already had a contact point and kept it."
 msgid_plural "{count} datasets already had a contact point and kept it."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ckanext/actor_registry/views.py:715 ckanext/actor_registry/views.py:1230
+#: ckanext/actor_registry/views.py:731 ckanext/actor_registry/views.py:1257
 #, python-brace-format
 msgid "Could not update {title}: {message}"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:763
+#: ckanext/actor_registry/views.py:779
 msgid "Choose in the box what the selected datasets should get."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:764
+#: ckanext/actor_registry/views.py:780
 msgid ""
 "Nothing to save. Choose on a row, or select datasets and choose in the "
 "box."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:777
+#: ckanext/actor_registry/views.py:793
 msgid "A dataset that no longer lacks what this list shows leaves it."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:780
+#: ckanext/actor_registry/views.py:796
 #, python-brace-format
 msgid "{count} selected dataset got nothing: nothing was chosen in the box."
 msgid_plural "{count} selected datasets got nothing: nothing was chosen in the box."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ckanext/actor_registry/views.py:802 ckanext/actor_registry/views.py:928
+#: ckanext/actor_registry/views.py:818 ckanext/actor_registry/views.py:955
 msgid "The URI is already used by a publisher."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:803
+#: ckanext/actor_registry/views.py:819
 msgid "The publisher has been created."
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:21
-#: ckanext/actor_registry/views.py:806 ckanext/actor_registry/views.py:816
-#: ckanext/actor_registry/views.py:843 ckanext/actor_registry/views.py:915
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:22
+#: ckanext/actor_registry/views.py:822 ckanext/actor_registry/views.py:832
+#: ckanext/actor_registry/views.py:864 ckanext/actor_registry/views.py:942
 msgid "Name is required."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:929
+#: ckanext/actor_registry/views.py:956
 msgid "The publisher has been updated."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:959
+#: ckanext/actor_registry/views.py:986
 #, python-brace-format
 msgid "The publisher \"{name}\" has been permanently deleted."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:996
+#: ckanext/actor_registry/views.py:1023
 msgid "Select exactly two different publishers to merge."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:1002
+#: ckanext/actor_registry/views.py:1029
 msgid "One or both publishers were not found, or are already inactive."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:1008
+#: ckanext/actor_registry/views.py:1035
 msgid "You must choose which publisher should remain."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:1032
+#: ckanext/actor_registry/views.py:1059
 #, python-brace-format
 msgid "Could not merge the publishers: {0}"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:1034
+#: ckanext/actor_registry/views.py:1061
 msgid "The publishers have been merged."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:1087
+#: ckanext/actor_registry/views.py:1114
 #, python-brace-format
 msgid "Could not save the publisher link: {0}"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:1091
+#: ckanext/actor_registry/views.py:1118
 msgid "The publisher link has been saved."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:1156
+#: ckanext/actor_registry/views.py:1183
 #, python-brace-format
 msgid "{count} dataset skipped."
 msgid_plural "{count} datasets skipped."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ckanext/actor_registry/views.py:1160
+#: ckanext/actor_registry/views.py:1187
 #, python-brace-format
 msgid "{count} dataset linked to {name}."
 msgid_plural "{count} datasets linked to {name}."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ckanext/actor_registry/views.py:1163
+#: ckanext/actor_registry/views.py:1190
 #, python-brace-format
 msgid "Could not link {title}: {message}"
 msgstr ""
 
-#: ckanext/actor_registry/views.py:1172
+#: ckanext/actor_registry/views.py:1199
 msgid "The dataset is back among the remaining ones."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:1185
+#: ckanext/actor_registry/views.py:1212
 msgid ""
 "The migration is closed. The old contact fields are hidden and no longer "
 "exported."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:1194
+#: ckanext/actor_registry/views.py:1221
 msgid ""
 "The migration is open again. The old contact fields are shown and "
 "exported as before."
 msgstr ""
 
-#: ckanext/actor_registry/views.py:1227
+#: ckanext/actor_registry/views.py:1254
 #, python-brace-format
 msgid "{count} dataset updated."
 msgid_plural "{count} datasets updated."
@@ -574,13 +574,13 @@ msgid "Publishers previously merged into this one"
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/actor_delete_confirm.html:49
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:21
-#: ckanext/actor_registry/templates/actor_registry/actors_merge.html:41
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:22
+#: ckanext/actor_registry/templates/actor_registry/actors_merge.html:42
 #: ckanext/actor_registry/templates/actor_registry/contactpoint_delete_confirm.html:34
 #: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:19
 #: ckanext/actor_registry/templates/actor_registry/todo.html:161
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:89
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:93
 msgid "Cancel"
 msgstr ""
 
@@ -592,14 +592,14 @@ msgstr ""
 #: ckanext/actor_registry/templates/actor_registry/actor_form.html:7
 #: ckanext/actor_registry/templates/actor_registry/actors_index.html:8
 #: ckanext/actor_registry/templates/actor_registry/todo.html:146
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:17
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:18
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
 msgid "New publisher"
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/actor_form.html:2
 #: ckanext/actor_registry/templates/actor_registry/actor_form.html:7
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:18
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:19
 msgid "Edit publisher"
 msgstr ""
 
@@ -612,8 +612,8 @@ msgstr ""
 #: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:3
 #: ckanext/actor_registry/templates/actor_registry/snippets/row_actions.html:10
 #: ckanext/actor_registry/templates/actor_registry/todo.html:122
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:10
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:24
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:11
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:26
 msgid "Edit"
 msgstr ""
 
@@ -621,116 +621,119 @@ msgstr ""
 #: ckanext/actor_registry/templates/actor_registry/actors_index.html:23
 #: ckanext/actor_registry/templates/actor_registry/cleanup.html:45
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:27
-#: ckanext/actor_registry/templates/actor_registry/snippets/translations.html:14
+#: ckanext/actor_registry/templates/actor_registry/snippets/translations.html:25
+#: ckanext/actor_registry/templates/actor_registry/snippets/translations.html:41
 #: ckanext/actor_registry/templates/actor_registry/todo.html:153
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
 msgid "Name"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:11
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:12
 #: ckanext/actor_registry/templates/actor_registry/actor_show.html:19
 #: ckanext/actor_registry/templates/actor_registry/actors_index.html:23
 #: ckanext/actor_registry/templates/actor_registry/todo.html:155
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:11
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:12
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
 msgid "Kind"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:11
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:12
 #: ckanext/actor_registry/templates/actor_registry/actor_show.html:19
 #: ckanext/actor_registry/templates/actor_registry/actors_index.html:24
+#: ckanext/actor_registry/templates/actor_registry/actors_merge.html:26
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:27
 #: ckanext/actor_registry/templates/actor_registry/todo.html:67
 #: ckanext/actor_registry/templates/actor_registry/todo.html:155
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:13
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:14
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
 msgid "Organization"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:11
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:12
 #: ckanext/actor_registry/templates/actor_registry/actor_show.html:19
 #: ckanext/actor_registry/templates/actor_registry/actors_index.html:24
+#: ckanext/actor_registry/templates/actor_registry/actors_merge.html:26
 #: ckanext/actor_registry/templates/actor_registry/todo.html:155
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:12
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:13
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
 msgid "Person"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:12
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:13
 #: ckanext/actor_registry/templates/actor_registry/actor_show.html:20
 msgid "Type"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:12
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:13
 msgid ""
 "Optional URI to a concept in a controlled vocabulary. A URI is required "
 "for full DCAT-AP 3 validation. No organization-specific types are "
 "hardcoded."
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:13
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:14
 #: ckanext/actor_registry/templates/actor_registry/actor_show.html:21
 #: ckanext/actor_registry/templates/actor_registry/actors_index.html:23
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:14
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:15
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
 msgid "Identifier"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:14
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:15
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
 msgid "Identifier scheme"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:14
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:15
 msgid "For example a business registration number, ROR or LEI"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:15
-#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:16
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:16
+#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:17
 msgid "Persistent URI"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:15
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:16
 msgid "Leave blank when creating to get a URI from the catalog."
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:16
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:17
 #: ckanext/actor_registry/templates/actor_registry/actor_show.html:23
-#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:15
+#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:16
 #: ckanext/actor_registry/templates/actor_registry/contactpoint_show.html:13
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:16
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:27
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:87
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:17
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:29
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:91
 msgid "URL"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:17
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:18
 #: ckanext/actor_registry/templates/actor_registry/actor_show.html:24
-#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:13
+#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:14
 #: ckanext/actor_registry/templates/actor_registry/contactpoint_show.html:11
 #: ckanext/actor_registry/templates/actor_registry/contactpoints_index.html:18
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:27
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:140
 #: ckanext/actor_registry/templates/actor_registry/todo.html:157
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:25
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:85
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:27
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:89
 msgid "Email"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:18
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:19
 #: ckanext/actor_registry/templates/actor_registry/actor_show.html:25
-#: ckanext/actor_registry/templates/actor_registry/snippets/translations.html:15
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:15
+#: ckanext/actor_registry/templates/actor_registry/snippets/translations.html:33
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:16
 msgid "Description"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:20
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:21
 #: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:18
 msgid "Active and selectable"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actor_form.html:21
+#: ckanext/actor_registry/templates/actor_registry/actor_form.html:22
 msgid "Save publisher"
 msgstr ""
 
@@ -831,7 +834,7 @@ msgid "There are no publishers yet."
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/actors_index.html:30
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
 msgid "Publisher or organization?"
 msgstr ""
 
@@ -898,16 +901,16 @@ msgstr ""
 msgid "Custom value"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actors_merge.html:32
 #: ckanext/actor_registry/templates/actor_registry/actors_merge.html:33
+#: ckanext/actor_registry/templates/actor_registry/actors_merge.html:34
 msgid "(empty)"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actors_merge.html:34
+#: ckanext/actor_registry/templates/actor_registry/actors_merge.html:35
 msgid "Type to override the choice on the left"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/actors_merge.html:42
+#: ckanext/actor_registry/templates/actor_registry/actors_merge.html:43
 msgid "Merge the publishers"
 msgstr ""
 
@@ -1076,45 +1079,46 @@ msgstr ""
 #: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:7
 #: ckanext/actor_registry/templates/actor_registry/contactpoints_index.html:9
 #: ckanext/actor_registry/templates/actor_registry/todo.html:147
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:29
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:78
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:31
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:81
 msgid "New contact point"
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:2
 #: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:7
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:30
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:32
 msgid "Edit contact point"
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:11
-#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:17
+#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:12
 #: ckanext/actor_registry/templates/actor_registry/contactpoints_index.html:18
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:135
 #: ckanext/actor_registry/templates/actor_registry/todo.html:153
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:83
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:86
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:87
 msgid "Name or role"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:12
+#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:13
 #: ckanext/actor_registry/templates/actor_registry/contactpoint_show.html:10
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:84
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:88
 msgid "Belongs to organization"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:12
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:84
+#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:13
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:88
 msgid "No link"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:14
+#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:15
 #: ckanext/actor_registry/templates/actor_registry/contactpoint_show.html:12
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:26
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:86
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:28
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:90
 msgid "Phone"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:16
+#: ckanext/actor_registry/templates/actor_registry/contactpoint_form.html:17
 msgid "Leave blank when creating the record to get a URI from the catalog."
 msgstr ""
 
@@ -1457,31 +1461,33 @@ msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:205
 msgid ""
-"Shows the old contact fields again and uses them in the export for "
-"datasets without a contact point."
+"Shows the old contact fields and the old free-text publisher again, and "
+"uses them in the export for datasets without a contact point or a "
+"publisher from the registry."
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:211
-#: ckanext/actor_registry/templates/actor_registry/migrate.html:227
+#: ckanext/actor_registry/templates/actor_registry/migrate.html:228
 msgid "Close the migration"
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:212
 msgid ""
 "Closing hides the old contact fields (Maintainer, Author and ckanext-"
-"dcat's free-text contact point) in forms and on dataset pages, for "
-"everyone including sysadmins, and stops exporting them. Nothing is "
-"deleted: the values stay stored and are kept when a dataset is saved, and"
-" you can reopen the migration at any time. It takes effect at once, "
-"without a restart."
+"dcat's free-text contact point) and ckanext-dcat's free-text publisher in"
+" forms and on dataset pages, and stops exporting them; a sysadmin can "
+"still read them under a fold in the form. Nothing is deleted: the values "
+"stay stored and are kept when a dataset is saved, and you can reopen the "
+"migration at any time. It takes effect at once, without a restart."
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:213
 msgid ""
 "Hiding works for fields that use the extension's snippets for old fields:"
 " legacy_contact.html for Maintainer and Author, legacy_dcat_contact.html "
-"for ckanext-dcat's contact point (added by ckan actor-registry schema). "
-"Other fields are not affected."
+"and legacy_dcat_publisher.html for ckanext-dcat's contact point and "
+"publisher (added by ckan actor-registry schema). Other fields are not "
+"affected."
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:219
@@ -1495,27 +1501,38 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: ckanext/actor_registry/templates/actor_registry/migrate.html:223
+#: ckanext/actor_registry/templates/actor_registry/migrate.html:220
+#, python-format
+msgid ""
+"%(count)s dataset has its publisher only in free text: the export will "
+"give its organization as publisher instead."
+msgid_plural ""
+"%(count)s datasets have their publisher only in free text: the export "
+"will give their organization as publisher instead."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ckanext/actor_registry/templates/actor_registry/migrate.html:224
 msgid "Close the migration anyway"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/migrate.html:236
+#: ckanext/actor_registry/templates/actor_registry/migrate.html:237
 msgid "How it works"
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/migrate.html:239
+#: ckanext/actor_registry/templates/actor_registry/migrate.html:240
 msgid ""
 "Find: contact details are grouped by email address, or by name when there"
 " is no valid address."
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/migrate.html:240
+#: ckanext/actor_registry/templates/actor_registry/migrate.html:241
 msgid ""
 "Review: create a contact point, link to an existing one, or skip. Clear "
 "datasets that belong elsewhere."
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/migrate.html:241
+#: ckanext/actor_registry/templates/actor_registry/migrate.html:242
 msgid "Link: the selected datasets get the contact point. You can work in rounds."
 msgstr ""
 
@@ -1707,10 +1724,10 @@ msgid "You can add more details on its own page later."
 msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/todo.html:160
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:19
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:31
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:88
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:20
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:33
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:92
 msgid "Save and select"
 msgstr ""
 
@@ -1726,9 +1743,6 @@ msgstr ""
 msgid "Contact point missing."
 msgstr ""
 
-#: ckanext/actor_registry/templates/actor_registry/snippets/dataset_actor_link_prompt.html:34
-msgid "Log in with permission to edit the dataset to add what is missing."
-msgstr ""
 
 #: ckanext/actor_registry/templates/actor_registry/snippets/dataset_list.html:19
 #, python-brace-format
@@ -1787,140 +1801,185 @@ msgid ""
 " countries too."
 msgstr ""
 
+#: ckanext/actor_registry/templates/actor_registry/snippets/legacy_repeating_form.html:33
+#: ckanext/actor_registry/templates/scheming/form_snippets/legacy_contact.html:17
+#, python-format
+msgid "Show the old details: %(field)s"
+msgstr ""
+
+#: ckanext/actor_registry/templates/actor_registry/snippets/legacy_repeating_form.html:34
+#: ckanext/actor_registry/templates/scheming/form_snippets/legacy_contact.html:18
+msgid ""
+"Kept as they were, not shown to visitors or exported. Only sysadmins see "
+"them here."
+msgstr ""
+
 #: ckanext/actor_registry/templates/actor_registry/snippets/page_toc.html:6
 msgid "On this page"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:20
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:32
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:21
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:34
 msgid "Save changes"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:22
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:34
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:23
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:36
 msgid "Your session has expired. Open a new tab, log in again and try again."
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:23
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:35
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:24
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:37
 msgid "The server responded unexpectedly. Reload the page and try again."
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:24
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:25
 msgid "The publisher could not be saved."
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:27
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:28
 msgid "Search and select publisher…"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:27
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:28
 msgid "Select publisher…"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:31
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:63
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:32
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:66
 msgid "inactive"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:31
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:32
 msgid "Unknown publisher"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:33
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:34
 #, python-brace-format
 msgid ""
 "“{name}” is inactive. It stays on this dataset, but it can no longer be "
 "chosen; replace it with an active publisher when you can."
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:33
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:34
 msgid ""
 "A publisher that no longer exists is selected. Choose another publisher "
 "before you save."
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:34
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:35
+msgid ""
+"If left empty, the old publisher in free text below is exported (DCAT) "
+"while the migration is open; after that, the organization."
+msgstr ""
+
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:35
 msgid ""
 "If left empty, the organization is given as publisher when the metadata "
 "is exported (DCAT)."
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:35
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
 msgid "Preselected from the publisher you used last. You can change the choice."
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
 msgid "Manage publishers"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
 msgid "Create new publisher"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:36
+#: ckanext/actor_registry/templates/scheming/form_snippets/actors_multiple_select.html:37
 msgid ""
 "Editing here updates the publisher everywhere it is used, not just in "
 "this dataset."
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:28
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:70
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:30
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:73
 msgid "Select a contact point to see its details here."
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:36
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:38
 msgid "The contact point could not be saved."
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:51
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:53
 msgid "Search and select contact point…"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:53
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:55
 msgid "Recently used"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:57
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:59
 msgid "Other contact points (A-Z)"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:57
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:59
 msgid "All contact points (A-Z)"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:63
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:66
 msgid "Unknown contact point"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:68
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:71
 #, python-brace-format
 msgid ""
 "“{name}” is inactive. It stays on this dataset, but it can no longer be "
 "chosen; replace it with an active contact point when you can."
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:68
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:71
 msgid ""
 "A contact point that no longer exists is selected. Remove it from the "
 "list before you save."
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:73
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:76
 msgid "Manage contact points"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:75
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:78
 msgid "Create new contact point"
 msgstr ""
 
-#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:90
+#: ckanext/actor_registry/templates/scheming/form_snippets/contactpoints_multiple_select.html:94
 msgid ""
 "Editing here updates the contact point everywhere it is used, not just in"
 " this dataset."
+msgstr ""
+
+#: ckanext/actor_registry/templates/scheming/form_snippets/legacy_contact.html:10
+msgid ""
+"These are old contact details in free text. Choose or create a contact "
+"point instead; the free text is then hidden."
+msgstr ""
+
+#: ckanext/actor_registry/templates/scheming/form_snippets/legacy_dcat_contact.html:5
+msgid ""
+"These are old contact details in free text. Choose or create a contact "
+"point above instead; the free text is then hidden."
+msgstr ""
+
+#: ckanext/actor_registry/templates/scheming/form_snippets/legacy_dcat_publisher.html:5
+msgid ""
+"This is an old publisher in free text. Choose or create a publisher above"
+" instead; the free text is then hidden."
 msgstr ""
 
 #: ckanext/actor_registry/templates/scheming/package/snippets/additional_info.html:36
 msgid "State"
 msgstr ""
 
+msgid "Only sysadmins can use this page."
+msgstr ""
+
+msgid "Log in to see the publishers and contact points."
+msgstr ""
+
+msgid "You have no datasets whose contact details you may move."
+msgstr ""

@@ -1577,45 +1577,10 @@ msgstr[1] "Visa %(count)s överhoppade datamängder"
 msgid "Reopen the migration"
 msgstr "Öppna migreringen igen"
 
-#: ckanext/actor_registry/templates/actor_registry/migrate.html:205
-msgid ""
-"Shows the old contact fields again and uses them in the export for "
-"datasets without a contact point."
-msgstr ""
-"Visar de gamla kontaktfälten igen och använder dem i exporten för "
-"datamängder utan kontaktpunkt."
-
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:211
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:227
 msgid "Close the migration"
 msgstr "Avsluta migreringen"
-
-#: ckanext/actor_registry/templates/actor_registry/migrate.html:212
-msgid ""
-"Closing hides the old contact fields (Maintainer, Author and ckanext-"
-"dcat's free-text contact point) in forms and on dataset pages, for "
-"everyone including sysadmins, and stops exporting them. Nothing is "
-"deleted: the values stay stored and are kept when a dataset is saved, and"
-" you can reopen the migration at any time. It takes effect at once, "
-"without a restart."
-msgstr ""
-"Att avsluta döljer de gamla kontaktfälten (Förvaltare, Författare och "
-"ckanext-dcats kontaktpunkt i fritext) i formulär och på datamängdssidor, "
-"för alla, även sysadmins, och stoppar exporten av dem. Inget raderas: "
-"värdena finns kvar och behålls när en datamängd sparas, och du kan öppna "
-"migreringen igen när som helst. Det gäller direkt, utan omstart."
-
-#: ckanext/actor_registry/templates/actor_registry/migrate.html:213
-msgid ""
-"Hiding works for fields that use the extension's snippets for old fields:"
-" legacy_contact.html for Maintainer and Author, legacy_dcat_contact.html "
-"for ckanext-dcat's contact point (added by ckan actor-registry schema). "
-"Other fields are not affected."
-msgstr ""
-"Döljandet fungerar för fält som använder tilläggets mallar för gamla "
-"fält: legacy_contact.html för Förvaltare och Författare, "
-"legacy_dcat_contact.html för ckanext-dcats kontaktpunkt (läggs till av "
-"ckan actor-registry schema). Andra fält påverkas inte."
 
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:219
 #, python-format
@@ -1879,9 +1844,6 @@ msgstr "Utgivare saknas."
 msgid "Contact point missing."
 msgstr "Kontaktpunkt saknas."
 
-#: ckanext/actor_registry/templates/actor_registry/snippets/dataset_actor_link_prompt.html:34
-msgid "Log in with permission to edit the dataset to add what is missing."
-msgstr ""
 "Logga in med behörighet att redigera datamängden för att lägga till det "
 "som saknas."
 
@@ -2113,3 +2075,46 @@ msgstr ""
 #: ckanext/actor_registry/templates/scheming/package/snippets/additional_info.html:36
 msgid "State"
 msgstr "Status"
+
+msgid "These are old contact details in free text. Choose or create a contact point above instead; the free text is then hidden."
+msgstr "Det här är gamla kontaktuppgifter i fritext. Välj eller skapa en kontaktpunkt ovan i stället, så döljs fritexten."
+
+msgid "This is an old publisher in free text. Choose or create a publisher above instead; the free text is then hidden."
+msgstr "Det här är en gammal utgivare i fritext. Välj eller skapa en utgivare ovan i stället, så döljs fritexten."
+
+msgid "These are old contact details in free text. Choose or create a contact point instead; the free text is then hidden."
+msgstr "Det här är gamla kontaktuppgifter i fritext. Välj eller skapa en kontaktpunkt i stället, så döljs fritexten."
+
+#, python-format
+msgid "Show the old details: %(field)s"
+msgstr "Visa de gamla uppgifterna: %(field)s"
+
+msgid "Kept as they were, not shown to visitors or exported. Only sysadmins see them here."
+msgstr "Sparade som de var, visas inte för besökare och exporteras inte. Bara sysadmin ser dem här."
+
+msgid "Shows the old contact fields and the old free-text publisher again, and uses them in the export for datasets without a contact point or a publisher from the registry."
+msgstr "Visar de gamla kontaktfälten och den gamla utgivaren i fritext igen, och använder dem i exporten för datamängder utan kontaktpunkt eller utgivare i registret."
+
+msgid "Closing hides the old contact fields (Maintainer, Author and ckanext-dcat's free-text contact point) and ckanext-dcat's free-text publisher in forms and on dataset pages, and stops exporting them; a sysadmin can still read them under a fold in the form. Nothing is deleted: the values stay stored and are kept when a dataset is saved, and you can reopen the migration at any time. It takes effect at once, without a restart."
+msgstr "Att avsluta döljer de gamla kontaktfälten (Förvaltare, Författare och ckanext-dcats kontaktpunkt i fritext) och ckanext-dcats utgivare i fritext i formulär och på datamängdssidor, och stoppar exporten av dem; en sysadmin kan fortfarande läsa dem under en utfällbar rad i formuläret. Inget raderas: värdena finns kvar och behålls när en datamängd sparas, och du kan öppna migreringen igen när som helst. Det gäller direkt, utan omstart."
+
+msgid "Hiding works for fields that use the extension's snippets for old fields: legacy_contact.html for Maintainer and Author, legacy_dcat_contact.html and legacy_dcat_publisher.html for ckanext-dcat's contact point and publisher (added by ckan actor-registry schema). Other fields are not affected."
+msgstr "Döljandet fungerar för fält som använder tilläggets mallar för gamla fält: legacy_contact.html för Förvaltare och Författare, legacy_dcat_contact.html och legacy_dcat_publisher.html för ckanext-dcats kontaktpunkt och utgivare (läggs till av ckan actor-registry schema). Andra fält påverkas inte."
+
+#, python-format
+msgid "%(count)s dataset has its publisher only in free text: the export will give its organization as publisher instead."
+msgid_plural "%(count)s datasets have their publisher only in free text: the export will give their organization as publisher instead."
+msgstr[0] "%(count)s datamängd har sin utgivare bara i fritext: exporten anger då dess organisation som utgivare i stället."
+msgstr[1] "%(count)s datamängder har sin utgivare bara i fritext: exporten anger då deras organisation som utgivare i stället."
+
+msgid "If left empty, the old publisher in free text below is exported (DCAT) while the migration is open; after that, the organization."
+msgstr "Lämnas fältet tomt exporteras den gamla utgivaren i fritext nedan (DCAT) så länge migreringen är öppen; därefter organisationen."
+
+msgid "Only sysadmins can use this page."
+msgstr "Bara administratörer kan använda den här sidan."
+
+msgid "Log in to see the publishers and contact points."
+msgstr "Logga in för att se utgivarna och kontaktpunkterna."
+
+msgid "You have no datasets whose contact details you may move."
+msgstr "Du har inga datamängder vars kontaktuppgifter du får flytta."

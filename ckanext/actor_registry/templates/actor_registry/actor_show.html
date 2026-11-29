@@ -6,6 +6,8 @@
 {% block secondary %}{% endblock %}
 {% block primary_content_inner %}
 <h1>{{ item.display_name }}</h1>
+{#- The lists have Edit; so does the page itself, for everyone who may edit (logged in; browser test 2026-11-25). -#}
+{% if c.userobj and c.user != 'guest' %}<p><a class="btn btn-secondary btn-sm" href="{{ h.url_for('actor_registry.actors_edit', item_id=item.id) }}" data-actor-edit-link><i class="fa fa-pencil" aria-hidden="true"></i> {{ _('Edit') }}</a></p>{% endif %}
 {% if not item.active %}
 <div class="alert alert-warning">
 {% if merged_into %}

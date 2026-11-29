@@ -34,16 +34,55 @@ def _names(schema):
 def test_the_registry_field_takes_the_place_of_the_dcat_field_which_is_kept_as_legacy():
     source = _schema("title", "contact", "publisher")
     source["dataset_fields"][1].update(repeating_subfields=[{"field_name": "name"}], repeating_label="Contact point")
+    source["dataset_fields"][2].update(repeating_subfields=[{"field_name": "name"}])
     schema, note = schema_tool.with_registry_contact_points(source)
-    assert _names(schema) == ["title", "contact_point_ids", "contact", "publisher"]
+    assert _names(schema) == ["title", "contact_point_ids", "contact", "publisher_actor_id", "publisher"]
     field, legacy = schema["dataset_fields"][1:3]
     assert field["form_snippet"] == "contactpoints_multiple_select.html"
     assert "actor_registry_contactpoints_exist" in field["validators"]
     assert legacy["form_snippet"] == legacy["display_snippet"] == "legacy_dcat_contact.html"
     assert legacy["label"]["sv"] == "Kontaktpunkter (fritext)" and "repeating_label" not in legacy
     assert legacy["repeating_subfields"] == [{"field_name": "name"}]
-    assert note == "added the field contact_point_ids; kept as legacy fields: contact"
+    assert note == "added the fields contact_point_ids, publisher_actor_id; kept as legacy fields: contact, publisher"
     assert _names(source) == ["title", "contact", "publisher"]  # the source is not changed
+
+
+def test_the_registry_publisher_takes_the_place_of_dcats_which_is_kept_as_legacy():
+    source = _schema("title", "publisher", "notes")
+    source["dataset_fields"][1].update(repeating_subfields=[{"field_name": "name"}], repeating_label="Publisher",
+                                       required=True)
+    schema, note = schema_tool.with_registry_contact_points(source)
+    assert _names(schema) == ["title", "publisher_actor_id", "publisher", "notes", "contact_point_ids"]
+    field, legacy = schema["dataset_fields"][1:3]
+    assert field["form_snippet"] == "actors_multiple_select.html" and "actor_registry_actor_exists" in field["validators"]
+    assert legacy["form_snippet"] == legacy["display_snippet"] == "legacy_dcat_publisher.html"
+    assert legacy["label"]["sv"] == "Utgivare (fritext)" and "repeating_label" not in legacy and "required" not in legacy
+    assert note == "added the fields contact_point_ids, publisher_actor_id; kept as legacy fields: publisher"
+
+
+def test_with_publisher_adds_the_registry_publisher_to_a_schema_without_dcats():
+    schema, note = schema_tool.with_registry_contact_points(_schema("title", "maintainer", "notes"), with_publisher=True)
+    assert _names(schema) == ["title", "maintainer", "publisher_actor_id", "contact_point_ids", "notes"]
+    assert note == "added the fields contact_point_ids, publisher_actor_id; kept as legacy fields: maintainer"
+    schema, note = schema_tool.with_registry_contact_points(_schema("title", "notes"))
+    assert "publisher_actor_id" not in _names(schema)   # only when asked for
+    schema, note = schema_tool.with_registry_contact_points(_schema("title", "notes"), with_publisher=True)
+    assert note == "added the fields contact_point_ids, publisher_actor_id"
+    assert schema_tool.main(["--with-publisher", "ckanext.scheming:ckan_dataset.yaml",
+                             "-o", os.path.join(tempfile.gettempdir(), "actor_registry_with_publisher.yaml")]) == 0
+
+
+def test_a_plain_text_field_called_publisher_is_left_as_it_is():
+    schema, note = schema_tool.with_registry_contact_points(_schema("title", "publisher"))
+    assert _names(schema) == ["title", "publisher", "contact_point_ids"] and "form_snippet" not in schema["dataset_fields"][1]
+    assert note == "added the field contact_point_ids"
+
+
+def test_a_schema_with_a_registry_publisher_keeps_its_own_publisher_fields():
+    schema, note = schema_tool.with_registry_contact_points(_schema("title", "publisher_actor_id", "publisher"))
+    assert _names(schema) == ["title", "publisher_actor_id", "publisher", "contact_point_ids"]
+    assert "form_snippet" not in schema["dataset_fields"][2]
+    assert note == "added the field contact_point_ids"
 
 
 def test_without_a_dcat_contact_field_it_goes_after_ckans_contact_fields_or_last():
@@ -118,7 +157,7 @@ def test_the_real_dcat_schema_is_converted_and_reads_back():
     assert names.index("contact_point_ids") == _names(schema_tool.read_schema(DCAT_FULL)).index("contact")
     assert names.index("contact") == names.index("contact_point_ids") + 1
     assert schema["resource_fields"] == schema_tool.read_schema(DCAT_FULL)["resource_fields"]
-    assert note.startswith("added the field contact_point_ids")
+    assert note.startswith("added the fields contact_point_ids, publisher_actor_id")
 
 
 def test_credentials_in_a_source_url_are_not_written_to_the_copy():
@@ -449,6 +488,27 @@ def test_without_dcat_the_old_fields_are_edited_while_open_and_kept_once_closed(
     assert 'id="field-maintainer"' in _edit_form(app, sysadmin, other)
 
 
+@_without_dcat
+def test_without_dcat_one_notice_for_ckans_old_fields_and_a_fold_for_sysadmins_only(app):
+    sysadmin, dataset = _dataset(maintainer="Old Desk", maintainer_email="old@example.org", author="<b>Ann</b>")
+    form = _edit_form(app, sysadmin, dataset)
+    assert form.count("data-legacy-contact-notice") == 1   # one notice for the four fields
+    assert 'id="field-author"' in form and 'id="field-author_email"' not in form   # an empty old field is not shown
+
+    desk = _contact("Open Data Desk", "desk@example.org")
+    helpers.call_action("package_patch", context={"user": sysadmin["name"]}, id=dataset["id"], contact_point_ids=desk.id)
+    form = _edit_form(app, sysadmin, dataset)
+    folds = re.findall(r"<details[^>]*data-legacy-contact-readonly>(.*?)</details>", form, re.S)
+    assert len(folds) == 3 and "old@example.org" in "".join(folds) and "data-legacy-contact-notice" not in form
+    assert "<b>Ann</b>" not in form and "&lt;b&gt;Ann&lt;/b&gt;" in "".join(folds)   # escaped
+
+    editor = factories.UserWithToken()
+    helpers.call_action("organization_member_create", context={"user": sysadmin["name"]}, id=dataset["owner_org"],
+                        username=editor["name"], role="editor")
+    form = app.get(f"/dataset/edit/{dataset['name']}", headers={"Authorization": editor["token"]}).get_data(as_text=True)
+    assert "data-legacy-contact-readonly" not in form
+
+
 # --- ckanext-dcat's own dcat_ap_full, unconverted: its contact field is not a legacy field ---------
 
 @pytest.mark.integration
@@ -464,3 +524,84 @@ def test_dcats_own_contact_field_stays_shown_and_exported_when_the_migration_is_
     cm.set_closed(sysadmin["name"], True, confirmed=True)
     page, export = _page_and_export(app, dataset)
     assert "old@example.org" in page and "old@example.org" in export
+
+
+# --- 0.8.0: the old fields only where they hold something, a fold for sysadmins, the publisher --------------------------
+
+def _publisher(name):
+    item = model.Actor(id=str(uuid.uuid4()), name=name, actor_kind="organization",
+                       uri=f"https://example.org/actor/{uuid.uuid4()}", active=True)
+    ckan_model.Session.add(item)
+    ckan_model.Session.commit()
+    return item
+
+
+OLD_PUBLISHER = [{"name": "Old Publisher", "email": "pub@example.org", "uri": "", "url": ""}]
+
+
+@_integration
+def test_a_dataset_without_old_details_gets_only_the_registry_fields(app):
+    pytest.importorskip("ckanext.dcat")
+    sysadmin, dataset = _dataset()
+    for form in (_edit_form(app, sysadmin, dataset),
+                 app.get("/dataset/new", headers={"Authorization": sysadmin["token"]}).get_data(as_text=True)):
+        assert 'name="contact_point_ids"' in form and 'name="publisher_actor_id"' in form
+        assert 'id="field-contact-0-name"' not in form and 'id="field-publisher-0-name"' not in form
+        assert "data-legacy-contact-notice" not in form and "data-legacy-contact-readonly" not in form
+
+
+@_integration
+def test_old_details_are_shown_to_edit_with_a_request_to_move_them(app):
+    pytest.importorskip("ckanext.dcat")
+    sysadmin, dataset = _dataset(contact=OLD, publisher=OLD_PUBLISHER)
+    form = _edit_form(app, sysadmin, dataset)
+    assert 'id="field-contact-0-name"' in form and 'id="field-publisher-0-name"' in form
+    assert form.count("data-legacy-contact-notice") == 2
+    assert "Choose or create a contact point above" in form and "Choose or create a publisher above" in form
+
+
+@_integration
+def test_with_registry_fields_a_sysadmin_reads_the_old_details_under_a_fold_and_an_editor_does_not(app):
+    pytest.importorskip("ckanext.dcat")
+    desk, publisher = _contact("Open Data Desk", "desk@example.org"), _publisher("City Office")
+    sysadmin, dataset = _dataset(contact=OLD, publisher=OLD_PUBLISHER, contact_point_ids=desk.id,
+                                 publisher_actor_id=publisher.id)
+    form = _edit_form(app, sysadmin, dataset)
+    assert 'id="field-contact-0-name"' not in form and 'id="field-publisher-0-name"' not in form
+    folds = re.findall(r"<details[^>]*data-legacy-contact-readonly>(.*?)</details>", form, re.S)
+    assert len(folds) == 2 and "old@example.org" in folds[0] and "Old Publisher" in folds[1]
+
+    editor = factories.UserWithToken()
+    helpers.call_action("organization_member_create", context={"user": sysadmin["name"]}, id=dataset["owner_org"],
+                        username=editor["name"], role="editor")
+    form = app.get(f"/dataset/edit/{dataset['name']}", headers={"Authorization": editor["token"]}).get_data(as_text=True)
+    assert "data-legacy-contact-readonly" not in form and "data-legacy-contact-notice" not in form
+    assert 'name="publisher-0-name" value="Old Publisher" data-legacy-contact-hidden' in form   # kept for the save
+    hidden = dict(re.findall(r'<input type="hidden" name="((?:contact|publisher)-[\w-]+)" value="([^"]*)" data-legacy-contact-hidden>',
+                             form))
+    stored = _save_form(app, editor, dataset, contact_point_ids=desk.id, publisher_actor_id=publisher.id, **hidden)
+    assert json.loads(stored.extras["publisher"])[0]["name"] == "Old Publisher"   # a save by the editor keeps it
+
+
+@_integration
+def test_the_old_publisher_is_shown_and_exported_until_a_registry_publisher_is_chosen_or_the_migration_closes(app):
+    pytest.importorskip("ckanext.dcat")
+    from ckanext.actor_registry import contact_migration as cm
+    sysadmin, dataset = _dataset(publisher=OLD_PUBLISHER)
+    page, export = _page_and_export(app, dataset)
+    assert "Old Publisher" in page and "Old Publisher" in export
+    rows = re.findall(r'<th scope="row" class="dataset-label">([^<]*)</th>', page)
+    assert "Publisher (free text)" in rows and "Publisher" not in rows and "Contact points" not in rows   # no empty rows
+
+    publisher = _publisher("City Office")
+    helpers.call_action("package_patch", context={"user": sysadmin["name"]}, id=dataset["id"],
+                        publisher_actor_id=publisher.id)
+    page, export = _page_and_export(app, dataset)
+    assert "City Office" in page and "City Office" in export
+    assert "Old Publisher" not in page and "Old Publisher" not in export
+
+    helpers.call_action("package_patch", context={"user": sysadmin["name"]}, id=dataset["id"], publisher_actor_id="")
+    assert cm.close_check(sysadmin["name"])["free_text_publisher"] == 1   # the page warns before closing
+    cm.set_closed(sysadmin["name"], True, confirmed=True)
+    page, export = _page_and_export(app, dataset)
+    assert "Old Publisher" not in page and "Old Publisher" not in export

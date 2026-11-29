@@ -41,7 +41,7 @@
     {% if entries %}
       <section class="mb-4" data-cleanup-section="{{ section }}">
         <h2 class="h4">{{ _('Inactive publishers still in use') if kind == 'publisher' else _('Inactive contact points still in use') }}</h2>
-        <table class="table align-middle">
+        <div class="table-responsive"><table class="table align-middle">
           <thead><tr><th>{{ _('Name') }}</th><th>{{ _('Datasets') }}</th><th>{{ _('Replace with') }}</th></tr></thead>
           <tbody>
             {% for entry in entries %}
@@ -58,7 +58,7 @@
               </tr>
             {% endfor %}
           </tbody>
-        </table>
+        </table></div>
       </section>
     {% endif %}
   {% endfor %}
@@ -66,7 +66,7 @@
   {% if data.missing %}
     <section class="mb-4" data-cleanup-section="missing">
       <h2 class="h4">{{ _('References to records that no longer exist') }}</h2>
-      <table class="table align-middle">
+      <div class="table-responsive"><table class="table align-middle">
         <thead><tr><th>{{ _('Reference') }}</th><th>{{ _('Datasets') }}</th><th>{{ _('Replace with') }}</th></tr></thead>
         <tbody>
           {% for entry in data.missing %}
@@ -77,7 +77,7 @@
             </tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     </section>
   {% endif %}
 {% endblock %}

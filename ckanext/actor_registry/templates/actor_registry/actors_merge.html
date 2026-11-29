@@ -20,7 +20,7 @@
   <p class="help-block">{{ _('The remaining record keeps its id and persistent URI unchanged.') }} {{ actor_a.display_name }}: <code>{{ actor_a.uri }}</code>. {{ actor_b.display_name }}: <code>{{ actor_b.uri }}</code>.</p>
 </div>
 
-<table class="table table-bordered">
+<div class="table-responsive"><table class="table table-bordered">
 <thead><tr><th>{{ _('Field') }}</th><th>{{ actor_a.display_name }}</th><th>{{ actor_b.display_name }}</th><th>{{ _('Custom value') }}</th></tr></thead>
 <tbody>
 {% set kinds = {'organization': _('Organization'), 'person': _('Person')} %}
@@ -36,7 +36,7 @@
 </tr>
 {% endfor %}
 </tbody>
-</table>
+</table></div>
 
 <div class="form-actions">
 <a class="btn btn-secondary" href="{{ h.url_for('actor_registry.actors_index') }}">{{ _('Cancel') }}</a>

@@ -298,3 +298,17 @@ def test_one_language_however_its_code_is_written_and_never_the_default_language
             assert actor.display_name == "Conselho"
         finally:
             del toolkit.h.lang
+
+
+def test_a_code_written_with_a_dash_is_the_same_code_and_a_name_is_read_by_the_common_rule(monkeypatch):
+    # The rule of language_codes.py in our other extensions (2026-11-24).
+    from ckanext.actor_registry import contact_migration, language
+    monkeypatch.setitem(toolkit.config, "ckan.locale_default", "pt_BR")
+    monkeypatch.setitem(toolkit.config, "ckan.locales_offered", ["pt-BR", "pt_BR", "en"])
+    assert language.offered_languages() == ["en"]
+    assert language.shows_default("pt-BR")
+    assert language.match("sv_SE", ["en", "sv"]) == "sv" and language.match("pt_PT", ["pt_BR"]) is None
+    assert language.lookup({"sv_SE": "Stadsbyggnad"}, "sv") == "Stadsbyggnad"
+    monkeypatch.setitem(toolkit.config, "ckan.locale_default", "sv")
+    assert contact_migration._translated_name({"name_translated": {"de": "Stadtbau", "sv-SE": "Stadsbyggnad"}}) == \
+        "Stadsbyggnad"

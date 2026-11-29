@@ -32,7 +32,8 @@ class ActorRegistryEuropeanDCATAP3Profile(EuropeanDCATAP3Profile):
         # these in after_dataset_show, which leaked back into resource-form
         # validation and caused a "__junk" error for any dataset with a
         # contact point or publisher assigned).
-        dataset_dict = self._with_resolved_contact_and_publisher(_without_unshown_dcat_contact(dataset_dict))
+        dataset_dict = self._with_resolved_contact_and_publisher(
+            _without_unshown_dcat_publisher(_without_unshown_dcat_contact(dataset_dict)))
         # ckanext-dcat adds a contact point from the free-text fields whenever
         # they have a value, even next to the registry's contact points. Leave
         # them out when the registry has contact points for the dataset, and
@@ -207,6 +208,23 @@ def _without_unshown_dcat_contact(dataset_dict):
     dataset_dict = {key: value for key, value in dataset_dict.items() if key != "contact"}
     if dataset_dict.get("extras"):
         dataset_dict["extras"] = [extra for extra in dataset_dict["extras"] if extra.get("key") != "contact"]
+    return dataset_dict
+
+
+def _without_unshown_dcat_publisher(dataset_dict):
+    """A copy of dataset_dict without ckanext-dcat's free-text ``publisher`` when it is the legacy field made by
+    ``ckan actor-registry schema`` (``legacy_dcat_publisher.html``) and the migration is closed: the dataset page does not
+    show it then. A registry publisher, resolved afterwards, replaces it anyway."""
+    if not dataset_dict.get("publisher") and not any(
+            extra.get("key") == "publisher" for extra in dataset_dict.get("extras") or []):
+        return dataset_dict
+    fields = _schema_fields(dataset_dict)
+    field = (fields or {}).get("publisher")
+    if field is None or field.get("display_snippet") != helpers.LEGACY_PUBLISHER_SNIPPET or legacy_contact_fields_in_use():
+        return dataset_dict
+    dataset_dict = {key: value for key, value in dataset_dict.items() if key != "publisher"}
+    if dataset_dict.get("extras"):
+        dataset_dict["extras"] = [extra for extra in dataset_dict["extras"] if extra.get("key") != "publisher"]
     return dataset_dict
 
 

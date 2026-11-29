@@ -95,7 +95,9 @@ as a plain file path. The command needs no CKAN configuration, so it
 also runs in a Docker build; with CKAN configured, `ckan actor-registry schema
 SOURCE -o FILE` is the same. It adds the field *Contact points*
 (`contact_point_ids`) and keeps the free-text contact fields as legacy fields:
-CKAN's Author, Maintainer and their emails, and ckanext-dcat's `contact`.
+CKAN's Author, Maintainer and their emails, and ckanext-dcat's `contact`. Where the source has ckanext-dcat's
+`publisher`, it adds *Publisher* (`publisher_actor_id`) before it and keeps `publisher` as a legacy field too;
+`--with-publisher` adds the publisher to a schema without it.
 Everything else is copied as it is. Run it again after upgrading the source
 (Scheming or ckanext-dcat), and read the result once: it is your schema now.
 
@@ -129,9 +131,10 @@ Things that go wrong if missed (the example above handles all of them):
 
 After a restart, check one existing dataset that has no contact point from the
 registry yet: its edit form shows *Contact points* and the old contact fields with
-their values, and its page still shows the contact details and the other fields
-you rely on. Once a dataset has a registry contact point (or the migration is
-closed), the old fields are hidden in its form too, but their values are kept; a
+their values and a request to move them, and its page still shows the contact details and the other fields
+you rely on. A dataset without old details shows only the registry's fields. Once a dataset has a registry contact
+point (or the migration is closed), the old fields are hidden in its form too (a sysadmin can read them under a fold),
+but their values are kept; a
 hidden field whose stored value fails validation is shown again with its error. A catalogue that did not
 use Scheming before will see some differences on the page, since Scheming
 shows the fields of the schema (no free extras, for example, and an email
@@ -157,7 +160,9 @@ ckanext-dcat's free-text `contact` field follows the same rule as Maintainer
 and Author when it is the legacy field made by `ckan actor-registry schema`:
 exported while the migration is open and the dataset has no registry contact
 point, never once the migration is closed. A stored value in a schema without
-the field is never exported (the page does not show it).
+the field is never exported (the page does not show it). ckanext-dcat's free-text `publisher`, as a legacy field,
+follows the same rule with the registry's publisher: exported while the migration is open and the dataset has no
+registry publisher; otherwise the registry's publisher, or the organization.
 
 What visitors see is what is exported: only the old fields the dataset's
 schema shows are exported (without Scheming, CKAN's own page shows them all),

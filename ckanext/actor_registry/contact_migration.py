@@ -130,11 +130,11 @@ def _translated_name(entry):
     if name:
         return name
     translations = _translations(entry.get("name_translated"))
-    default = toolkit.config.get("ckan.locale_default") or "en"
-    for lang in [default] + sorted(translations):
-        if translations.get(lang):
-            return translations[lang]
-    return ""
+    from ckanext.actor_registry import language
+
+    filled = {lang: text for lang, text in translations.items() if text}
+    found = language.lookup(filled, language.default_language())   # sv_SE finds sv (language.match)
+    return found or next((filled[lang] for lang in sorted(filled)), "")
 
 
 def dcat_contacts(value):
@@ -551,19 +551,50 @@ def is_closed():
     return not helpers.legacy_contact_fields_in_use()
 
 
+def free_text_publisher_only():
+    """How many datasets have a publisher only in ckanext-dcat's free-text field, kept as a legacy field by
+    ``ckan actor-registry schema`` (``legacy_dcat_publisher.html``), and none from the registry. Once the migration is
+    closed their export gives the organization as publisher instead. 0 when the dataset schema has no such field."""
+    try:
+        from ckanext.scheming.helpers import scheming_get_dataset_schema
+        schema = scheming_get_dataset_schema("dataset") or {}
+    except Exception:
+        return 0
+    if not any(field.get("display_snippet") == helpers.LEGACY_PUBLISHER_SNIPPET
+               for field in schema.get("dataset_fields", [])):
+        return 0
+    rows = ckan_model.Session.execute(text(
+        "SELECT %s, %s FROM package WHERE state = 'active' AND %s" % (
+            registry_model.extra_text("publisher"), registry_model.extra_text("publisher_actor_id"),
+            registry_model.extra_present("publisher")))).fetchall()
+    count = 0
+    for publisher, actor_id in rows:
+        try:
+            value = json.loads(publisher) if isinstance(publisher, str) else publisher
+        except ValueError:
+            value = publisher
+        if helpers.legacy_has_value({"field_name": "publisher"}, {"publisher": value}) and not (
+                actor_id and helpers.actor_display(actor_id)):
+            count += 1
+    return count
+
+
 def close_check(user):
     """What is left before closing, for ``user`` (a sysadmin sees everything).
 
-    Returns ``{"remaining", "skipped", "no_contact_point", "needs_confirmation"}``;
+    Returns ``{"remaining", "skipped", "no_contact_point", "free_text_publisher", "needs_confirmation"}``;
     ``no_contact_point`` counts every dataset that will have no contact point
-    in the DCAT export once the old fields are off.
+    in the DCAT export once the old fields are off, ``free_text_publisher`` every
+    dataset whose free-text publisher is then replaced by its organization.
     """
     counts = survey(user)["counts"]
     no_contact_point = counts["remaining"] + counts["skipped"] + counts["no_contact"]
+    free_text_publisher = free_text_publisher_only()
     return {
         "remaining": counts["remaining"], "skipped": counts["skipped"],
         "no_contact_point": no_contact_point,
-        "needs_confirmation": bool(no_contact_point),
+        "free_text_publisher": free_text_publisher,
+        "needs_confirmation": bool(no_contact_point or free_text_publisher),
     }
 
 

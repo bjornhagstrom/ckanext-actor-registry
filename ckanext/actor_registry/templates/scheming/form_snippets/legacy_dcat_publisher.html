@@ -1,0 +1,8 @@
+{#-
+  For ckanext-dcat's free-text publisher (the repeating field "publisher") while a catalogue moves to the registry, in a
+  schema made by `ckan actor-registry schema`. See actor_registry/snippets/legacy_repeating_form.html.
+-#}
+{%- set notice = _('This is an old publisher in free text. Choose or create a publisher above instead; the free text is then hidden.') -%}
+{%- snippet 'actor_registry/snippets/legacy_repeating_form.html', field=field, data=data, errors=errors,
+    licenses=licenses, entity_type=entity_type, object_type=object_type,
+    notice=notice -%}

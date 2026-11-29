@@ -14,7 +14,7 @@
   <form method="get" class="mb-1"><input type="hidden" name="list" value="1"><label class="checkbox"><input type="checkbox" name="show_inactive" value="1" {% if show_inactive %}checked{% endif %} onchange="this.form.submit()"> {{ _('Show inactive contact points too') }}</label></form>
   <p class="text-muted small">{{ _('Deactivating a contact point (rather than deleting it) keeps its web address (URI) resolving if anything already links to or has cached it, and keeps existing dataset references valid. Inactive contact points are hidden here by default; check the box above to see them too, for example before permanently deleting one you are sure is no longer needed.') }}</p>
   {% endif %}
-  <table class="table table-striped align-middle">
+  <div class="table-responsive"><table class="table table-striped align-middle">
     <thead><tr><th>{{ _('Name or role') }}</th><th>{{ _('Email') }}</th><th>{{ _('Status') }}</th><th></th></tr></thead>
     <tbody>
       {% for item in items %}
@@ -27,7 +27,7 @@
         <tr><td colspan="4">{{ _('There are no contact points yet.') }}</td></tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   {% if migration_closed and c.userobj and c.userobj.sysadmin %}
     <p class="text-muted small" data-migration-closed-link>{{ _('Taking contact points from the old fields of the datasets is closed.') }} <a href="{{ h.url_for('actor_registry.migrate_index') }}#close">{{ _('Open it again') }}</a></p>
   {% endif %}

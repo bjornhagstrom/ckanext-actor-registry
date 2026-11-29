@@ -12,13 +12,18 @@ def actor_registry():
 @click.argument("source")
 @click.option("-o", "--output", type=click.Path(dir_okay=False, writable=True),
               help="File to write (default: standard output).")
-def schema(source, output):
+@click.option("--with-publisher", is_flag=True,
+              help="Also add the registry's publisher (publisher_actor_id) where the source has no ckanext-dcat publisher.")
+def schema(source, output, with_publisher):
     """Read the Scheming dataset schema SOURCE (module:path, file or URL) and write
     a copy with the registry's contact points (contact_point_ids). The free-text
     contact fields (ckanext-dcat's contact, CKAN's Author and Maintainer) are
-    kept as legacy fields, hidden but saved once the migration is closed."""
+    kept as legacy fields, hidden but saved once the migration is closed. Where
+    the source has ckanext-dcat's publisher, the registry's publisher
+    (publisher_actor_id) goes before it; --with-publisher adds it to a schema
+    without one too."""
     try:
-        text, note = schema_tool.convert(source)
+        text, note = schema_tool.convert(source, with_publisher=with_publisher)
     except schema_tool.SchemaToolError as error:
         raise click.ClickException(str(error))
     if output:

@@ -51,8 +51,9 @@ Make the first commit with a factual message such as:
 
 > Prepare ckanext-actor-registry 0.2.0 alpha
 
-The commit author should be the human maintainer. AI tools should not be added as
-co-authors; the repository-level disclosure records their assistance.
+The commit author should be the human maintainer. From 0.4.1 the commits also name the
+AI model that assisted in a `Co-Authored-By` trailer, beside the repository-level
+disclosure in `AI_ASSISTANCE.md`.
 
 ## 4. Create the release
 
@@ -80,10 +81,11 @@ copy the reviewed values from `docs/ECOSYSTEM_CATALOG_SUBMISSION.md`. The old
 `extensions.ckan.org` GitHub repository is archived and should not be used for a
 new pull request.
 
-## 7. Package index publication later
+## 7. Package index publication
 
 The package is on PyPI (`pip install ckanext-actor-registry`, from 0.3.0). Each release is a git tag, a GitHub
-release and a PyPI upload that belong to the same commit: build, run `twine check`, check that the contents
-include the templates, translations, migrations and example schemas, and make sure the version does not exist
-on PyPI yet (a version can never be uploaded twice). Never upload from an environment containing unrelated
-credentials.
+release and a PyPI upload that belong to the same commit. From 0.8.0, pushing a tag `v<version>` runs
+`.github/workflows/release.yml`: it builds the package, runs `twine check`, stops if the tag does not match the
+package's version, and publishes on PyPI through Trusted Publishing (the GitHub environment `pypi`; no token is
+stored). Before tagging, check that the contents include the templates, translations, migrations and example
+schemas, and that the version does not exist on PyPI yet (a version can never be uploaded twice).

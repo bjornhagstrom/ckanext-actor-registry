@@ -6,6 +6,8 @@
 {% block secondary %}{% endblock %}
 {% block primary_content_inner %}
   <h1 class="page-heading">{{ item.display_name }}</h1>
+  {#- As on the publisher's page: Edit for everyone who may edit (logged in). -#}
+  {% if c.userobj and c.user != 'guest' %}<p><a class="btn btn-secondary btn-sm" href="{{ h.url_for('actor_registry.contactpoints_edit', item_id=item.id) }}" data-contactpoint-edit-link><i class="fa fa-pencil" aria-hidden="true"></i> {{ _('Edit') }}</a></p>{% endif %}
   <dl>
   {% if actor %}<dt>{{ _('Belongs to organization') }}</dt><dd><a href="{{ h.url_for('actor_registry.actors_show', item_id=actor.id) }}">{{ actor.display_name }}</a></dd>{% endif %}
   {% if item.email %}<dt>{{ _('Email') }}</dt><dd><a href="mailto:{{ item.email }}">{{ item.email }}</a></dd>{% endif %}

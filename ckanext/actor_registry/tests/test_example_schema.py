@@ -101,6 +101,16 @@ def test_no_prompt_and_no_publisher_shown_when_only_the_optional_publisher_is_em
     assert 'class="publisher"' not in html
 
 
+def test_a_visitor_and_a_user_who_may_not_edit_see_no_prompt(app):
+    # The prompt is a way to fix the dataset on its page, so only someone who may edit it sees it (2026-11-25).
+    dataset = _create()
+    assert "data-dataset-actor-link-prompt" not in app.get(f"/dataset/{dataset['name']}").get_data(as_text=True)
+    outsider = factories.UserWithToken()
+    html = app.get(f"/dataset/{dataset['name']}", headers={"Authorization": outsider["token"]}).get_data(as_text=True)
+    assert "data-dataset-actor-link-prompt" not in html
+    assert "Contact point missing." not in html
+
+
 def test_the_prompt_asks_only_for_the_contact_point_when_the_publisher_is_optional(app):
     html = _page(app, _create())
     assert "data-dataset-actor-link-prompt" in html

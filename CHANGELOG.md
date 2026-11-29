@@ -5,6 +5,56 @@ is based on Keep a Changelog, and the project follows Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-29
+
+### Added
+
+- **The registry's publisher in `ckan actor-registry schema`.** Where the source has ckanext-dcat's free-text
+  `publisher`, the copy gets `publisher_actor_id` before it and keeps `publisher` as *Publisher (free text)*
+  (`legacy_dcat_publisher.html`), shown and exported by the same rules as the old contact point. Run the tool again to
+  get it. `--with-publisher` adds the registry's publisher to a schema without ckanext-dcat's publisher too.
+
+### Changed
+
+- **The note that a dataset lacks a publisher or contact point is only shown to someone who may edit it**, with the
+  form to fix it on the page. A visitor, and a signed-in user who may not edit the dataset, no longer see "Contact
+  point missing. Log in with permission to edit …".
+- **A publisher's and a contact point's own page has an Edit button** for everyone who may edit (signed in), as the
+  lists do.
+- **The registry's tables scroll sideways in their own box on a narrow screen**, instead of pushing Status and Edit
+  outside the page.
+- **To do's choices for several datasets fit a narrow screen**: a long contact point (name and email) no longer
+  pushes the choice past the edge.
+- **The old free-text fields in the form only where they hold something.** A dataset without old contact details (or
+  an old publisher) gets only the registry's fields, also a new dataset; one with old details shows them, with a
+  request to move them to the registry, while the migration is open and the registry field is empty. Otherwise they
+  are hidden and kept as before; a sysadmin can read what they hold under a fold (*Show the old details*).
+- The dataset page leaves out an empty *Publisher* or *Contact points* row (the registry's fields), as it does the old
+  ones.
+
+### Fixed
+
+- **A publisher or contact point created after a failed save got a URI that led nowhere.** The form showed the URI
+  made from the failed attempt's id, and the next save kept it under another id. The form now shows what was
+  entered, and the URI is made from the id that is saved.
+- **"Create new publisher" in the dataset form left Kind empty**, so the save failed with "The kind must be either
+  organization or person" on a field that does not look required. Kind starts at Organization again, as in the
+  full form; the contact point panel's organization starts at "No link".
+- **A page of the registry that a visitor may not open said so only in English** ("You don't have the permission
+  to access the requested resource"), also on a Swedish page. It now says why, in the visitor's language: log in to see
+  the publishers and contact points, only sysadmins can use the page, or you may not edit the dataset.
+- **The README's CSRF setting is for CKAN 2.11** (`ckan.csrf_protection.ignore_extensions = false`); CKAN 2.12 has no
+  such option and protects every form.
+- **Language codes written with a dash** (`pt-BR` in `ckan.locales_offered`) are the same as CKAN's `pt_BR`, so a
+  language is not offered twice. A contact point's name migrated from `name_translated` is read in the default
+  language by `language.match` (`sv_SE` finds `sv`, and the other way round), the rule of `language_codes.py` in our
+  other extensions.
+
+- **The package imports where no other extension declares the `ckanext` namespace.** It now declares it the legacy way,
+  as CKAN and most extensions do (`namespace_packages` and `declare_namespace`), so the wheel installs a `-nspkg.pth`
+  file. Before, a CKAN whose `ckanext` package uses `pkg_resources` did not see an installed (not editable) copy unless
+  another extension such as ckanext-scheming declared the namespace.
+
 ## [0.7.0] - 2026-11-18
 
 Upgrade from 0.6.0: install the package, run `ckan db upgrade -p actor_registry` (migration 010, two new tables) and

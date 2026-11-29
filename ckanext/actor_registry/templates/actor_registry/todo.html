@@ -27,7 +27,7 @@
 
 {% macro choices(name, id, label, items, kind, label_hidden=false, small=false, option_label=none) -%}
 <label for="{{ id }}" class="{{ 'visually-hidden' if label_hidden else 'form-label mb-0' }}">{{ label }}</label>
-<select id="{{ id }}" name="{{ name }}" class="form-select{{ ' form-select-sm' if small else '' }} w-auto" data-assign-kind="{{ kind }}"{% if not small %} data-assign-choice="{{ name.rsplit('_', 1)[0] }}"{% endif %}>
+<select id="{{ id }}" name="{{ name }}" class="form-select{{ ' form-select-sm' if small else '' }} w-auto mw-100" data-assign-kind="{{ kind }}"{% if not small %} data-assign-choice="{{ name.rsplit('_', 1)[0] }}"{% endif %}>
   <option value="">{{ _('Choose…') }}</option>
   {% for item in items %}<option value="{{ item.id }}">{{ option_label(item) if option_label else item.display_name }}</option>{% endfor %}
 </select>
@@ -39,8 +39,8 @@
   <div class="d-flex flex-wrap gap-3 align-items-center">
     {% set select_all = _('Select all') %}
     <label class="form-check-label" hidden data-assign-all-wrap><input type="checkbox" class="form-check-input me-1" data-assign-all aria-label="{{ select_all }}"> {{ select_all }}</label>
-    {% if assign.publisher %}<span class="d-inline-flex gap-2 align-items-center">{{ choices('publisher_actor_id_' ~ where, 'assign-publisher-' ~ where, _('Publisher'), assign.actors, 'publisher') }}</span>{% endif %}
-    {% if assign.contact_point %}<span class="d-inline-flex gap-2 align-items-center">{{ choices('contact_point_id_' ~ where, 'assign-contact-point-' ~ where, _('Contact point'), assign.contact_points, 'contact_point', option_label=contact_point_label) }}</span>{% endif %}
+    {% if assign.publisher %}<span class="d-inline-flex flex-wrap gap-2 align-items-center mw-100">{{ choices('publisher_actor_id_' ~ where, 'assign-publisher-' ~ where, _('Publisher'), assign.actors, 'publisher') }}</span>{% endif %}
+    {% if assign.contact_point %}<span class="d-inline-flex flex-wrap gap-2 align-items-center mw-100">{{ choices('contact_point_id_' ~ where, 'assign-contact-point-' ~ where, _('Contact point'), assign.contact_points, 'contact_point', option_label=contact_point_label) }}</span>{% endif %}
     <button type="submit" class="btn btn-primary" name="assign_from" value="{{ where }}" data-assign-save
             data-i18n-none="{{ _('Nothing to save yet') }}"
             data-i18n-pick="{{ _('Choose what the selected datasets should get') }}"

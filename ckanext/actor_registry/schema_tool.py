@@ -1,15 +1,20 @@
-"""Write a copy of a Scheming dataset schema that uses the registry's contact points.
+"""Write a copy of a Scheming dataset schema that uses the registry's contact points and publisher.
 
 The extension never changes a schema by itself. This tool reads a schema you
 already use, such as ``ckanext.dcat.schemas:dcat_ap_full.yaml`` or, for a
 catalogue without ckanext-dcat, ``ckanext.scheming:ckan_dataset.yaml`` (CKAN's
 own fields), and writes your own copy with the registry's
-``contact_point_ids`` where the free-text contact fields were. The old fields
+``contact_point_ids`` where the free-text contact fields were, and, where the
+source has ckanext-dcat's free-text ``publisher``, the registry's
+``publisher_actor_id`` before it. The old fields
 stay in the copy as legacy fields: ckanext-dcat's repeating field ``contact``
-with ``legacy_dcat_contact.html``, CKAN's Author, Maintainer and their emails
-with ``legacy_contact.html``. They are shown and editable while the migration
-is open and the dataset has no registry contact point, otherwise hidden but kept, because CKAN removes a stored value that a
-save does not send. Nothing from
+with ``legacy_dcat_contact.html``, ckanext-dcat's ``publisher`` with
+``legacy_dcat_publisher.html``, CKAN's Author, Maintainer and their emails
+with ``legacy_contact.html``. In the form they are shown, with a request to move
+them to the registry, only while the migration is open, the registry field is
+empty and the old field holds something; otherwise hidden (a sysadmin can read
+them under a fold) but kept, because CKAN removes a stored value that a save does
+not send. Nothing from
 the source schema is shipped with this extension; the copy is made from the
 version installed where you run it, so run it again after upgrading the source.
 
@@ -31,6 +36,8 @@ import yaml
 
 CONTACT_FIELD = "contact"
 REGISTRY_FIELD = "contact_point_ids"
+PUBLISHER_FIELD = "publisher"
+PUBLISHER_REGISTRY_FIELD = "publisher_actor_id"
 # CKAN's own free-text contact fields: without ckanext-dcat's field, the
 # registry field goes after the last of these.
 CKAN_CONTACT_FIELDS = ("author", "author_email", "maintainer", "maintainer_email")
@@ -82,17 +89,21 @@ def _path(source):
     return os.path.join(base, file_name)
 
 
-def registry_field():
-    """The contact points field, as in the extension's example schema."""
+def registry_field(name=REGISTRY_FIELD):
+    """A registry field (the contact points, the publisher), as in the extension's example schema."""
     for field in read_schema(EXAMPLE_SCHEMA)["dataset_fields"]:
-        if field.get("field_name") == REGISTRY_FIELD:
+        if field.get("field_name") == name:
             return copy.deepcopy(field)
-    raise SchemaToolError("The example schema has no %s field" % REGISTRY_FIELD)  # pragma: no cover
+    raise SchemaToolError("The example schema has no %s field" % name)  # pragma: no cover
 
 
 LEGACY_SNIPPET = "legacy_dcat_contact.html"
 LEGACY_LABEL = {"en": "Contact points (free text)", "sv": "Kontaktpunkter (fritext)",
                 "sv_SE": "Kontaktpunkter (fritext)"}
+
+
+LEGACY_PUBLISHER_SNIPPET = "legacy_dcat_publisher.html"
+LEGACY_PUBLISHER_LABEL = {"en": "Publisher (free text)", "sv": "Utgivare (fritext)", "sv_SE": "Utgivare (fritext)"}
 
 
 CKAN_LEGACY_SNIPPET = "legacy_contact.html"
@@ -101,7 +112,7 @@ CKAN_LEGACY_SNIPPET = "legacy_contact.html"
 CKAN_DISPLAY_KEYS = ("display_email_name_field",)
 
 
-def with_registry_contact_points(schema):
+def with_registry_contact_points(schema, with_publisher=False):
     """``(new_schema, note)``: a copy of ``schema`` with the registry's contact
     points where the free-text contact fields were; those are kept as legacy
     fields (see the module docstring). The registry field goes right before
@@ -133,9 +144,32 @@ def with_registry_contact_points(schema):
         after = [index for index, name in enumerate(names) if name in CKAN_CONTACT_FIELDS]
         position = after[-1] + 1 if after else len(fields)
     fields.insert(position, registry_field())
+    added = [REGISTRY_FIELD]
+    # ckanext-dcat's free-text publisher (a repeating field; a plain text field called publisher is left as it is): the
+    # registry's publisher goes right before it, and it is kept as a legacy field.
+    # Not in a schema that has a registry publisher already, nor in one without dcat's publisher (a catalogue whose
+    # organization is the publisher, see "Choosing your fields" in the README).
+    names = [field.get("field_name") for field in fields]
+    dcat_publisher = PUBLISHER_FIELD in names and fields[names.index(PUBLISHER_FIELD)].get("repeating_subfields")
+    if dcat_publisher and PUBLISHER_REGISTRY_FIELD not in names:
+        position = names.index(PUBLISHER_FIELD)
+        legacy = fields[position]
+        legacy["form_snippet"] = legacy["display_snippet"] = LEGACY_PUBLISHER_SNIPPET
+        legacy["label"] = dict(LEGACY_PUBLISHER_LABEL)
+        legacy.pop("repeating_label", None)
+        legacy.pop("required", None)
+        fields.insert(position, registry_field(PUBLISHER_REGISTRY_FIELD))
+        added.append(PUBLISHER_REGISTRY_FIELD)
+        legacy_names.append(PUBLISHER_FIELD)
+    elif with_publisher and PUBLISHER_REGISTRY_FIELD not in names:
+        # Asked for (--with-publisher) in a schema without dcat's publisher: the registry's publisher right before the
+        # contact points.
+        fields.insert(names.index(REGISTRY_FIELD), registry_field(PUBLISHER_REGISTRY_FIELD))
+        added.append(PUBLISHER_REGISTRY_FIELD)
     if legacy_names:
-        return schema, "added the field %s; kept as legacy fields: %s" % (REGISTRY_FIELD, ", ".join(legacy_names))
-    return schema, "added the field %s" % REGISTRY_FIELD
+        return schema, "added the field%s %s; kept as legacy fields: %s" % (
+            "s" if len(added) > 1 else "", ", ".join(added), ", ".join(legacy_names))
+    return schema, "added the field%s %s" % ("s" if len(added) > 1 else "", ", ".join(added))
 
 
 def _without_credentials(source):
@@ -150,16 +184,16 @@ def render(schema, source):
     source = _without_credentials(source)
     header = (
         "# Made by ckanext-actor-registry (ckan actor-registry schema) from\n"
-        "# %s: the registry's contact points (contact_point_ids), and the\n"
-        "# free-text contact fields kept as legacy fields. Run the tool again after\n"
+        "# %s: the registry's contact points (contact_point_ids) and publisher\n"
+        "# (publisher_actor_id), and the free-text fields kept as legacy fields. Run the tool again after\n"
         "# upgrading the source.\n" % source
     )
     return header + yaml.safe_dump(schema, sort_keys=False, allow_unicode=True, width=1000)
 
 
-def convert(source):
+def convert(source, with_publisher=False):
     """``(text, note)`` for ``source``; raises SchemaToolError."""
-    schema, note = with_registry_contact_points(read_schema(source))
+    schema, note = with_registry_contact_points(read_schema(source), with_publisher=with_publisher)
     return render(schema, source), note
 
 
@@ -167,9 +201,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("source", help="module:path, file or URL of the schema to convert")
     parser.add_argument("-o", "--output", help="file to write (default: standard output)")
+    parser.add_argument("--with-publisher", action="store_true",
+                        help="also add the registry's publisher where the source has no ckanext-dcat publisher")
     args = parser.parse_args(argv)
     try:
-        text, note = convert(args.source)
+        text, note = convert(args.source, with_publisher=args.with_publisher)
     except SchemaToolError as error:
         print(str(error), file=sys.stderr)
         return 1

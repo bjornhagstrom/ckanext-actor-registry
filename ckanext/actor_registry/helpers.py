@@ -164,6 +164,70 @@ def legacy_contact_fields_in_use():
     return str(value).strip().lower() in ("true", "yes", "t", "y", "1", "on")
 
 
+# The old free-text fields that `ckan actor-registry schema` keeps beside the registry's fields, by their snippet, and the
+# registry field that takes over from each. CKAN's own contact fields and ckanext-dcat's contact go with the contact
+# points, ckanext-dcat's publisher with the registry's publisher.
+LEGACY_PUBLISHER_SNIPPET = "legacy_dcat_publisher.html"
+
+
+def _filled(value):
+    if isinstance(value, dict):
+        return any(_filled(item) for item in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_filled(item) for item in value)
+    return value is not None and str(value).strip() != ""
+
+
+def legacy_has_value(field, data):
+    """Whether an old free-text field holds anything: its value, or the flattened keys a repeating field is sent as
+    (``contact-0-name``) after a form with an error."""
+    data = data or {}
+    name = field.get("field_name")
+    if _filled(data.get(name)):
+        return True
+    prefix = "%s-" % name
+    return any(_filled(value) for key, value in data.items() if isinstance(key, str) and key.startswith(prefix))
+
+
+def legacy_registry_has_value(field, data):
+    """Whether the registry field that takes over from this old field has a value on the dataset."""
+    data = data or {}
+    if field.get("form_snippet") == LEGACY_PUBLISHER_SNIPPET or field.get("display_snippet") == LEGACY_PUBLISHER_SNIPPET:
+        return bool(actor_display(data.get("publisher_actor_id")))
+    return bool(contactpoints_display(data.get("contact_point_ids")))
+
+
+def legacy_editable(field, data, errors=None):
+    """Whether the form shows an old free-text field to edit. Only to correct a stored value that fails validation, or
+    while the migration is open, the registry field is empty and the old field holds something: then the editor is asked
+    to move it. Otherwise the field is hidden (its stored value is sent along unchanged); a dataset without old details
+    only gets the registry's field."""
+    if (errors or {}).get(field.get("field_name")):
+        return True
+    return legacy_contact_fields_in_use() and not legacy_registry_has_value(field, data) and legacy_has_value(field, data)
+
+
+def legacy_shown_on_page(field, data):
+    """Whether the dataset page (and so the export) shows an old free-text field: while the migration is open and the
+    registry field is empty."""
+    return legacy_contact_fields_in_use() and not legacy_registry_has_value(field, data)
+
+
+def is_sysadmin():
+    user = toolkit.current_user
+    return bool(user and getattr(user, "is_authenticated", False) and getattr(user, "sysadmin", False))
+
+
+def legacy_notice_once(kind):
+    """True the first time in a request for ``kind`` (``contact``, ``publisher``): CKAN's four own contact fields share one
+    notice, shown at the first of them the form shows."""
+    shown = g.__dict__.setdefault("_actor_registry_legacy_notices", set())
+    if kind in shown:
+        return False
+    shown.add(kind)
+    return True
+
+
 def _once_per_request(key, compute):
     """The navigation asks for the same counts on every registry page, and some pages ask twice. The migration and the
     clean-up page hand over what they computed themselves (prime_counts), so those two pages do not survey twice for it."""

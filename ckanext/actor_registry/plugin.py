@@ -75,6 +75,11 @@ class ActorRegistryPlugin(plugins.SingletonPlugin):
             "actor_registry_nav_item": helpers.nav_item,
             "actor_registry_admin_tab": helpers.admin_tab_enabled,
             "actor_registry_legacy_contact_fields_in_use": helpers.legacy_contact_fields_in_use,
+            "actor_registry_legacy_editable": helpers.legacy_editable,
+            "actor_registry_legacy_has_value": helpers.legacy_has_value,
+            "actor_registry_legacy_shown_on_page": helpers.legacy_shown_on_page,
+            "actor_registry_is_sysadmin": helpers.is_sysadmin,
+            "actor_registry_legacy_notice_once": helpers.legacy_notice_once,
             "actor_registry_translation_languages": helpers.translation_languages,
             "actor_registry_default_language": helpers.default_language,
         }

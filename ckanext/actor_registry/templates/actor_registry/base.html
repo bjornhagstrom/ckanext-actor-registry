@@ -17,7 +17,8 @@
   </aside>
 {% endblock %}
 {% block page_header %}
-  {% if c.userobj %}
+  {#- As _require_login: the shared account "guest" (a portal's read-only login) gets no registry menu. -#}
+  {% if c.userobj and c.user != 'guest' %}
     {# Administration's tabs sit in core's page header, which floats them to the left; the submenu is a block of its own under it. #}
     {% if c.userobj.sysadmin %}
       <header class="module-content page-header">

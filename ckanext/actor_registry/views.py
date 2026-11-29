@@ -51,8 +51,7 @@ def _merge_values(actor):
 
 
 def _merge_field_labels(actor_a=None, actor_b=None):
-    # Translated lazily, at request time -- see the note in
-    # claude/i18n-plan.md-derived work: a module-level dict built at
+    # Translated lazily, at request time: a module-level dict built at
     # import time would bake in whatever locale happened to be active
     # when the app first loaded the module, not the current visitor's.
     labels = {key: toolkit._(value) for key, value in MERGE_FIELD_LABELS.items()}
@@ -71,22 +70,18 @@ def _require_sysadmin():
     try:
         toolkit.check_access("sysadmin", {})
     except toolkit.NotAuthorized:
-        abort(403)
+        abort(403, toolkit._("Only sysadmins can use this page."))
 
 def _require_login():
-    # 2026-09-16, Björns beslut: aktörs-/kontaktpunktsregistret ska vara
-    # fullt tillgängligt för vanliga redaktörer, inte bara sysadmins --
-    # registret är inte organisationsscopat så det finns ingen
-    # package_update-liknande kontroll att hänga upp detta på istället;
-    # "inloggad, inte gäst" är rätt nivå här eftersom självregistrering
-    # är avstängd (se require_portal_login i ckanext-skelleftea) -- varje
-    # konto som finns är redan manuellt skapat av en sysadmin.
-    # Sammanslagningsfunktionen (actors_merge) är explicit UNDANTAGEN --
-    # den förblir sysadmin-only (se _require_sysadmin ovan) eftersom den
-    # är destruktiv och påverkar datamängder över hela katalogen, inte
-    # bara redaktörens egen organisation.
+    # The registry is open to every signed-in user, not just sysadmins: it is
+    # not scoped to an organization, so there is no package_update-like check
+    # to hang this on, and "signed in, not a guest" is the level (see the
+    # README, "Access control and data handling", on self-registration).
+    # Merging (actors_merge) is the exception and stays sysadmin-only (see
+    # _require_sysadmin above): it is destructive and re-points datasets
+    # across the whole catalogue.
     if not g.user or g.user == "guest":
-        abort(403)
+        abort(403, toolkit._("Log in to see the publishers and contact points."))
 
 
 
@@ -385,6 +380,7 @@ def contactpoints_new():
     translations = _translation_values()
     if request.method == "POST" and values["name"]:
         item_id = str(uuid.uuid4())
+        submitted_uri = values["uri"]
         values["uri"] = values["uri"] or toolkit.url_for("actor_registry.contactpoints_show", item_id=item_id, _external=True, locale="default")
         field_error = _contact_error(values) or _translation_error(translations)
         if field_error:
@@ -397,6 +393,9 @@ def contactpoints_new():
             if _commit(item, toolkit._("The URI is already used by a contact point.")):
                 toolkit.h.flash_success(toolkit._("The contact point has been created."))
                 return redirect(toolkit.url_for("actor_registry.contactpoints_index", list=1))
+        # A failed save shows the form again: the URI made from this attempt's id must not stay in it, or the next
+        # save would keep it under another id, and the URI would lead nowhere (browser test 2026-11-25).
+        values["uri"] = submitted_uri
     elif request.method == "POST":
         toolkit.h.flash_error(toolkit._("Name or role is required."))
     return toolkit.render("actor_registry/contactpoint_form.html", extra_vars={
@@ -806,6 +805,7 @@ def actors_new():
     translations = _translation_values(with_description=True)
     if request.method == "POST" and values["name"]:
         item_id = str(uuid.uuid4())
+        submitted_uri = values["uri"]
         values["uri"] = values["uri"] or toolkit.url_for("actor_registry.actors_show", item_id=item_id, _external=True, locale="default")
         identifier_error = _actor_error(values) or _translation_error(translations)
         if identifier_error:
@@ -818,6 +818,9 @@ def actors_new():
             if _commit(item, toolkit._("The URI is already used by a publisher.")):
                 toolkit.h.flash_success(toolkit._("The publisher has been created."))
                 return redirect(toolkit.url_for("actor_registry.actors_index"))
+        # A failed save shows the form again: the URI made from this attempt's id must not stay in it, or the next
+        # save would keep it under another id, and the URI would lead nowhere (browser test 2026-11-25).
+        values["uri"] = submitted_uri
     elif request.method == "POST":
         toolkit.h.flash_error(toolkit._("Name is required."))
     return toolkit.render("actor_registry/actor_form.html", extra_vars={
@@ -1098,7 +1101,7 @@ def dataset_actor_link(package_id):
     try:
         toolkit.check_access("package_update", {"user": g.user}, {"id": pkg.id})
     except toolkit.NotAuthorized:
-        abort(403)
+        abort(403, toolkit._("You may not edit this dataset."))
 
     patch = {"id": pkg.id}
     if "publisher_actor_id" in request.form:
@@ -1113,7 +1116,7 @@ def dataset_actor_link(package_id):
     except toolkit.ValidationError as error:
         toolkit.h.flash_error(toolkit._("Could not save the publisher link: {0}").format(error.error_summary))
     except toolkit.NotAuthorized:
-        abort(403)
+        abort(403, toolkit._("You may not edit this dataset."))
     else:
         toolkit.h.flash_success(toolkit._("The publisher link has been saved."))
 
@@ -1132,7 +1135,7 @@ MIGRATION_LARGE_GROUP = 25
 def _require_migration_access():
     _require_login()
     if not contact_migration.can_migrate(g.user):
-        abort(403)
+        abort(403, toolkit._("You have no datasets whose contact details you may move."))
 
 
 @blueprint.route("/actor-registry/migrate", strict_slashes=False)

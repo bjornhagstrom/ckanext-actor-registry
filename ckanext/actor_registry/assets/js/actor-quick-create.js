@@ -111,7 +111,11 @@
         delete panel.dataset.editingId;
         if (panelTitle) panelTitle.textContent = i18n.createTitle;
         save.textContent = i18n.saveCreate;
-        form.querySelectorAll('[data-field]').forEach(function (field) { field.value = ''; });
+        // A select goes back to its first choice (Organization; No link): a blank value would leave it empty,
+        // and the save would then fail on a field that does not look required (browser test 2026-11-25).
+        form.querySelectorAll('[data-field]').forEach(function (field) {
+          if (field.tagName === 'SELECT') field.selectedIndex = 0; else field.value = '';
+        });
         fillTranslations(null);
       }
 
@@ -139,8 +143,7 @@
       // dataset form is submitted natively. Using name="name"/"identifier"/
       // "url" here previously collided with the dataset form's own fields
       // that share those exact names, corrupting the dataset form submission
-      // (the server received a list instead of a single value). See
-      // TASKLISTA_SKELLEFTEA.md, 2026-09-05.
+      // (the server received a list instead of a single value).
       toggle.addEventListener('click', function () {
         resetToCreateMode();
         panel.hidden = false;

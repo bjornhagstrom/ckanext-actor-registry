@@ -22,9 +22,12 @@ function element(extra) {
   }, extra || {});
 }
 
-function run(scriptName, widget, prefix, fieldNames, selectName) {
+function run(scriptName, widget, prefix, fieldNames, selectName, selectField) {
   const fields = {};
-  fieldNames.forEach(function (name) { fields[name] = element({dataset: {field: name}}); });
+  fieldNames.forEach(function (name) {
+    fields[name] = element(name === selectField ? {dataset: {field: name}, tagName: 'SELECT', selectedIndex: 0}
+                                                : {dataset: {field: name}, tagName: 'INPUT'});
+  });
   const translation = element({dataset: {translation: 'en'}});
   const form = element({
     querySelectorAll(selector) {
@@ -88,11 +91,11 @@ function run(scriptName, widget, prefix, fieldNames, selectName) {
     };
     find(parts.preview).click();
   }
-  return {option, translation, fields, save: parts.save, error: parts.error, edit, sent, network};
+  return {option, translation, fields, save: parts.save, toggle: parts.toggle, error: parts.error, edit, sent, network};
 }
 
-async function check(scriptName, widget, prefix, fieldNames, selectName) {
-  const panel = run(scriptName, widget, prefix, fieldNames, selectName);
+async function check(scriptName, widget, prefix, fieldNames, selectName, selectField) {
+  const panel = run(scriptName, widget, prefix, fieldNames, selectName, selectField);
   const settle = function () { return new Promise(function (resolve) { setTimeout(resolve, 0); }); };
 
   // An option with a name in English: the panel shows it, and sends it only when changed.
@@ -125,11 +128,19 @@ async function check(scriptName, widget, prefix, fieldNames, selectName) {
   panel.save.click();
   await settle();
   assert.strictEqual(panel.error.textContent, 'Kunde inte sparas.', scriptName + ': a network error is shown translated');
+
+  // A new record: the panel's choice goes back to its first option (Organization; No link), not to an empty value,
+  // which left Kind empty and made the save fail (browser test 2026-11-25). Text fields are emptied.
+  panel.fields[selectField].selectedIndex = 1;
+  panel.fields.name.value = 'Something';
+  panel.toggle.click();
+  assert.strictEqual(panel.fields[selectField].selectedIndex, 0, scriptName + ': the choice starts at its first option');
+  assert.strictEqual(panel.fields.name.value, '', scriptName + ': the text fields are emptied');
 }
 
 (async function () {
   await check('actor-quick-create.js', 'actors-widget', 'actors',
-              ['name', 'actor_kind', 'identifier', 'identifier_scheme', 'url'], 'publisher_actor_id');
+              ['name', 'actor_kind', 'identifier', 'identifier_scheme', 'url'], 'publisher_actor_id', 'actor_kind');
   await check('quick-create.js', 'contactpoints-widget', 'contactpoints',
-              ['name', 'actor_id', 'email', 'phone', 'url'], 'contact_point_ids');
+              ['name', 'actor_id', 'email', 'phone', 'url'], 'contact_point_ids', 'actor_id');
 })().catch(function (problem) { console.error(problem); process.exitCode = 1; });

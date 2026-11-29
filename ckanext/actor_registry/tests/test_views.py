@@ -127,6 +127,29 @@ def test_individual_registry_record_is_readable(app):
     assert "Miljönämnden" in response.body
 
 
+
+def test_record_pages_have_an_edit_link_for_logged_in_users_only(app):
+    # Browser test 2026-11-25: the lists had Edit but the record's own page did not. Anyone logged in may edit.
+    ckan_model.Session.add(model.Actor(id="actor-2", name="Kommunen", actor_kind="organization",
+                                       uri="https://example.org/actor/2", active=True))
+    ckan_model.Session.add(model.ContactPoint(id="cp-2", name="Kundcenter",
+                                              uri="https://example.org/contactpoints/2", active=True))
+    ckan_model.Session.commit()
+    user = factories.UserWithToken()
+    for page, marker in (("/actors/actor-2", "data-actor-edit-link"),
+                         ("/contactpoints/cp-2", "data-contactpoint-edit-link")):
+        anonymous = app.get(page)
+        assert anonymous.status_code == 200
+        assert marker not in anonymous.body
+        link = BeautifulSoup(app.get(page, headers=_auth_headers(user)).body, "html.parser").select_one(f"[{marker}]")
+        assert link is not None
+        assert link["href"].endswith(page + "/edit")
+    # The shared read-only account "guest" may not edit (_require_login), so it gets no button either.
+    guest = factories.UserWithToken(name="guest")
+    for page, marker in (("/actors/actor-2", "data-actor-edit-link"),
+                         ("/contactpoints/cp-2", "data-contactpoint-edit-link")):
+        assert marker not in app.get(page, headers=_auth_headers(guest)).body
+
 # 2026-09-10: This test originally asserted that POSTing without a
 # `_csrf_token` field returns 400. With CKAN's REMOTE_USER-based test auth
 # removed in 2.12 (see the module docstring above), every test in this file
@@ -240,3 +263,28 @@ def test_contact_quick_create_accepts_name_only(app):
     assert payload["phone"] == ""
     assert payload["url"] == ""
     assert payload["actor_id"] == ""
+
+
+@pytest.mark.parametrize("path,fields,record", [
+    ("/contactpoints/new", {"name": "Kundcenter"}, "ContactPoint"),
+    ("/actors/new", {"name": "Förvaltningen", "actor_kind": "organization"}, "Actor"),
+])
+def test_a_failed_create_does_not_keep_the_uri_of_the_failed_attempt(app, path, fields, record):
+    # Browser test 2026-11-25: a bad email first, then a good one. The URI made from the first attempt's id was shown
+    # in the form and saved with the second attempt's id, so it led nowhere.
+    user = factories.UserWithToken()
+    headers = _auth_headers(user)
+    token = _csrf_token(app.get(path, headers=headers))
+    data = dict(fields, _csrf_token=token, active="on", email="kundcenter@test")
+    failed = app.post(path, data=data, headers=headers)
+    uri_box = BeautifulSoup(failed.body, "html.parser").select_one('input[name="uri"]')
+    assert uri_box is not None and not uri_box.get("value")
+    # The browser sends back what the box showed.
+    app.post(path, data=dict(data, email="kundcenter@example.org", uri=uri_box.get("value") or ""), headers=headers)
+    item = ckan_model.Session.query(getattr(model, record)).filter_by(name=fields["name"]).one()
+    assert item.uri.endswith(f"/{item.id}")
+
+    # A URI the user wrote stays in the box after a failed attempt.
+    own = f"https://example.org/own{path.replace('/', '-')}"
+    failed = app.post(path, data=dict(data, name=fields["name"] + " 2", uri=own), headers=headers)
+    assert BeautifulSoup(failed.body, "html.parser").select_one('input[name="uri"]').get("value") == own

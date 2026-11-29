@@ -17,7 +17,7 @@ def long_description():
 
 setup(
     name="ckanext-actor-registry",
-    version="0.7.0",
+    version="0.8.0",
     description="Reusable actors and contact points for CKAN metadata",
     long_description=long_description(),
     long_description_content_type="text/markdown",
@@ -28,7 +28,11 @@ setup(
         "Changelog": "https://github.com/bjornhagstrom/ckanext-actor-registry/blob/master/CHANGELOG.md",
         "Issue Tracker": "https://github.com/bjornhagstrom/ckanext-actor-registry/issues",
     },
-    packages=find_namespace_packages(include=["ckanext.*"]),
+    packages=find_namespace_packages(include=["ckanext", "ckanext.*"]),
+    # The legacy declaration of the ckanext namespace, as CKAN and most extensions have it: the wheel then installs a
+    # -nspkg.pth file that adds this package's directory to ckanext's path. Without it, a CKAN whose ckanext/__init__.py uses
+    # pkg_resources.declare_namespace (setuptools before 81) does not see the package unless another extension declares it.
+    namespace_packages=["ckanext"],
     include_package_data=True,
     license="MIT",
     python_requires=">=3.10",
