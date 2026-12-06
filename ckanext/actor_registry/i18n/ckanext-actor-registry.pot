@@ -1983,3 +1983,26 @@ msgstr ""
 
 msgid "You have no datasets whose contact details you may move."
 msgstr ""
+
+#: ckanext/actor_registry/templates/actor_registry/migrate.html:219
+#, python-format
+msgid "Of these, %(count)s was skipped in the migration."
+msgid_plural "Of these, %(count)s were skipped in the migration."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ckanext/actor_registry/templates/actor_registry/todo.html:60
+#, python-format
+msgid ""
+"%(count)s dataset that lacks a contact point was skipped in the migration"
+" of contact points. You can give it one here, or undo the skip."
+msgid_plural ""
+"%(count)s datasets that lack a contact point were skipped in the "
+"migration of contact points. You can give them one here, or undo the "
+"skip."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ckanext/actor_registry/templates/actor_registry/todo.html:61
+msgid "Show the skipped datasets"
+msgstr ""

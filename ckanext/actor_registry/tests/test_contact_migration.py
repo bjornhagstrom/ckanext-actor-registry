@@ -775,3 +775,47 @@ def test_linking_the_last_group_of_the_last_page_shows_the_page_that_is_left(app
                               "email": key.split(":", 1)[1], "page": "2"}, follow_redirects=True)
     html = response.get_data(as_text=True)
     assert "data-migration-done" not in html and html.count("data-candidate=") == 20
+
+
+@_page_mark
+def test_a_contact_point_named_after_its_email_is_listed_once(app):
+    # 0.8.1: not an address in brackets after the same address in the list of existing contact points.
+    sysadmin = factories.SysadminWithToken()
+    _contact_point(name="desk@example.org", email="Desk@Example.org")
+    _contact_point(name="GIS Support", email="gis@example.org")
+    _dataset(_org(), maintainer="Desk", maintainer_email="desk@example.org")
+    html = _get(app, sysadmin)
+    assert ">desk@example.org</option>" in html and "(Desk@Example.org)" not in html
+    assert ">GIS Support (gis@example.org)</option>" in html
+
+
+@_page_mark
+def test_to_do_says_how_many_that_lack_a_contact_point_were_skipped(app):
+    # 0.8.1: To do counted the skipped datasets while the migration said nothing was left.
+    sysadmin = factories.SysadminWithToken()
+    org = _org()
+    skipped = [_dataset(org, maintainer=f"Desk {n}", maintainer_email=f"desk{n}@example.org") for n in range(2)]
+    html = _get(app, sysadmin, "/actor-registry/todo")
+    assert "data-todo-skipped" not in html
+    cm.apply(sysadmin["name"], "skip", [item["id"] for item in skipped])
+    html = _get(app, sysadmin, "/actor-registry/todo")
+    assert "data-todo-skipped" in html and "2 datasets that lack a contact point were skipped" in html
+    assert "show_skipped=1" in html
+    cm.set_closed(sysadmin["name"], True, confirmed=True)
+    assert "data-todo-skipped" not in _get(app, sysadmin, "/actor-registry/todo")
+
+
+@_page_mark
+def test_the_skipped_note_follows_the_list_and_the_editors_own_datasets(app):
+    # 0.8.1: the note counts every skipped dataset, so it is shown only where the list holds them all, and
+    # an editor's number is their own.
+    sysadmin = factories.SysadminWithToken()
+    editor = factories.UserWithToken()
+    mine = _dataset(_org(users=[(editor, "editor")]), maintainer="Desk", maintainer_email="desk@example.org")
+    theirs = _dataset(_org(), maintainer="Desk", maintainer_email="desk@example.org")
+    cm.apply(sysadmin["name"], "skip", [mine["id"], theirs["id"]])
+    assert "2 datasets that lack a contact point were skipped" in _get(app, sysadmin, "/actor-registry/todo")
+    assert "data-todo-skipped" in _get(app, sysadmin, "/actor-registry/todo?missing=contact_point")
+    for args in ("missing=publisher", "missing=both", "q=Dataset"):
+        assert "data-todo-skipped" not in _get(app, sysadmin, "/actor-registry/todo?" + args)
+    assert "1 dataset that lacks a contact point was skipped" in _get(app, editor, "/actor-registry/todo")

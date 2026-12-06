@@ -2118,3 +2118,32 @@ msgstr "Logga in för att se utgivarna och kontaktpunkterna."
 
 msgid "You have no datasets whose contact details you may move."
 msgstr "Du har inga datamängder vars kontaktuppgifter du får flytta."
+
+#: ckanext/actor_registry/templates/actor_registry/migrate.html:219
+#, python-format
+msgid "Of these, %(count)s was skipped in the migration."
+msgid_plural "Of these, %(count)s were skipped in the migration."
+msgstr[0] "Av dem har %(count)s hoppats över i migreringen."
+msgstr[1] "Av dem har %(count)s hoppats över i migreringen."
+
+#: ckanext/actor_registry/templates/actor_registry/todo.html:60
+#, python-format
+msgid ""
+"%(count)s dataset that lacks a contact point was skipped in the migration"
+" of contact points. You can give it one here, or undo the skip."
+msgid_plural ""
+"%(count)s datasets that lack a contact point were skipped in the "
+"migration of contact points. You can give them one here, or undo the "
+"skip."
+msgstr[0] ""
+"%(count)s datamängd som saknar kontaktpunkt har hoppats över i "
+"migreringen av kontaktpunkter. Du kan ge den en kontaktpunkt här, eller "
+"ångra att den hoppades över."
+msgstr[1] ""
+"%(count)s datamängder som saknar kontaktpunkt har hoppats över i "
+"migreringen av kontaktpunkter. Du kan ge dem en kontaktpunkt här, eller "
+"ångra att de hoppades över."
+
+#: ckanext/actor_registry/templates/actor_registry/todo.html:61
+msgid "Show the skipped datasets"
+msgstr "Visa de överhoppade datamängderna"

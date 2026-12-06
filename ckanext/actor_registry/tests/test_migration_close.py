@@ -62,6 +62,18 @@ def test_closing_needs_confirmation_while_work_remains():
     assert cm.is_closed() and not registry_helpers.legacy_contact_fields_in_use()
 
 
+def test_the_warning_says_how_many_of_them_were_skipped(app):
+    # 0.8.1: the number without a contact point included the skipped ones without saying so.
+    sysadmin = factories.SysadminWithToken()
+    first, _ = _dataset(**OLD)
+    _dataset(**OLD)
+    html = _get(app, sysadmin, "/actor-registry/migrate")
+    assert "2 datasets will have no contact point" in html and "data-close-skipped" not in html
+    cm.apply(sysadmin["name"], "skip", [first["id"]])
+    html = _get(app, sysadmin, "/actor-registry/migrate")
+    assert "2 datasets will have no contact point" in html and "Of these, 1 was skipped in the migration." in html
+
+
 def test_closing_without_work_left_needs_no_confirmation_and_can_be_reopened():
     sysadmin = factories.Sysadmin()
     _dataset(contact_point_ids=[_contact_point().id], **OLD)

@@ -23,7 +23,7 @@
 {% block secondary %}{% endblock %}
 {% block wrapper_class %} registry-wide{% endblock %}
 
-{% macro contact_point_label(item) -%}{{ item.display_name }}{% if item.email %} ({{ item.email }}){% endif %}{%- endmacro %}
+{% macro contact_point_label(item) -%}{{ h.actor_registry_contact_point_label(item) }}{%- endmacro %}
 
 {% macro choices(name, id, label, items, kind, label_hidden=false, small=false, option_label=none) -%}
 <label for="{{ id }}" class="{{ 'visually-hidden' if label_hidden else 'form-label mb-0' }}">{{ label }}</label>
@@ -57,6 +57,9 @@
 <h1 class="page-heading">{{ _('To do') }}</h1>
 {% snippet 'actor_registry/snippets/page_tabs.html', tabs=tabs %}
 <p>{{ _('Datasets that lack a publisher or a contact point. Choose on the rows, or select several datasets and choose what they should all get, and save it all at once. Only what is missing can be set here; to change what is already set, use Edit on the row.') }}</p>
+{% if migration_skipped %}
+<p data-todo-skipped>{% trans count=migration_skipped %}{{ count }} dataset that lacks a contact point was skipped in the migration of contact points. You can give it one here, or undo the skip.{% pluralize %}{{ count }} datasets that lack a contact point were skipped in the migration of contact points. You can give them one here, or undo the skip.{% endtrans %} <a href="{{ h.url_for('actor_registry.migrate_index', show_skipped=1) }}#skipped">{{ _('Show the skipped datasets') }}</a></p>
+{% endif %}
 
 <form method="get" action="{{ h.url_for('actor_registry.todo_index') }}#todo-filters" id="todo-filters" class="d-flex flex-wrap gap-2 align-items-end mb-2" role="search" data-todo-filters>
   <input type="hidden" name="missing" value="{{ missing }}">

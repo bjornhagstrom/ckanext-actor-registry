@@ -692,6 +692,11 @@ def todo_index():
             "pager": _dataset_pager("actor_registry.todo_index", page, data["total"], missing=missing,
                                     _anchor="todo-list", **filters),
             "assign": _assign_choices(data["rows"]),
+            # Skipped datasets still lack a contact point, so To do counts them while the migration says nothing is
+            # left; the page says why (2026-12-06). Only where the list holds them all: no filters, and a tab that
+            # lists what lacks a contact point.
+            "migration_skipped": helpers.migration_counts()["skipped"]
+            if missing in ("either", "contact_point") and not filters and not contact_migration.is_closed() else 0,
         },
     )
 

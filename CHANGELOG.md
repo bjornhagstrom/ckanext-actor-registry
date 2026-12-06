@@ -5,6 +5,19 @@ is based on Keep a Changelog, and the project follows Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-06
+
+### Changed
+
+- **A contact point named after its email is listed once** in the lists of contact points on the migration page and
+  in To do, also one just made with *Create new…*: its email in brackets only when it differs from the name, not
+  "desk@example.org (desk@example.org)". A candidate's heading compares the two regardless of case.
+- **Closing the migration says how many of the datasets without a contact point were skipped**: "Of these, 44 were
+  skipped in the migration."
+- **To do says how many of the datasets that lack a contact point were skipped in the migration**, with a link to
+  them, so its number no longer seems to contradict a migration with nothing left. It is shown where the list holds
+  them all (*Either* and *Contact point*, without filters), and not once the migration is closed.
+
 ## [0.8.0] - 2026-11-29
 
 ### Added
@@ -565,7 +578,9 @@ Published as source only (the initial standalone snapshot); no release or tag wa
   deliberately deprioritized rather than deferred -- see
   `docs/BACKLOG.md` and `CONTRIBUTING.md`.
 
-[Unreleased]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.8.0...v0.8.1
+[0.8.0]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.4.1...v0.5.0

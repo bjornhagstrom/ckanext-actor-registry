@@ -268,6 +268,13 @@ def migration_remaining_count():
 
 
 
+def contact_point_label(item):
+    """A contact point in a list of choices: its name, with its email in brackets only when the email says something the
+    name does not. A contact point named after its address read "desk@example.org (desk@example.org)" (2026-12-06)."""
+    name, email = (item.display_name or "").strip(), (item.email or "").strip()
+    return "{} ({})".format(name, email) if email and email.casefold() != name.casefold() else name
+
+
 def todo_count():
     """Datasets the current user may edit that lack a publisher or a contact point, for the
     number next to "To do" (0 when they may edit none)."""

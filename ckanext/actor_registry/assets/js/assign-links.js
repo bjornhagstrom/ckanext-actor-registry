@@ -274,7 +274,10 @@
             return body.actor || body.contact_point;
           });
         }).then(function (item) {
-          var text = (item.display_name || item.name) + (kind === 'contact_point' && item.email ? ' (' + item.email + ')' : '');
+          // As helpers.contact_point_label: the email in brackets only when it differs from the name.
+          var name = (item.display_name || item.name || '').trim();
+          var email = (item.email || '').trim();
+          var text = name + (kind === 'contact_point' && email && email.toLowerCase() !== name.toLowerCase() ? ' (' + email + ')' : '');
           list(form, 'select[data-assign-kind="' + kind + '"]').forEach(function (select) {
             var option = document.createElement('option');
             option.value = item.id;

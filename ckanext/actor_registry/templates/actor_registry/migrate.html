@@ -79,7 +79,7 @@
       {% set number = first_number + loop.index0 %}
       {% set default_action = 'existing' if candidate.matches else 'create' %}
       <section class="module module-narrow mb-4 p-3 border rounded" id="candidate-{{ number }}" data-candidate="{{ candidate.key }}">
-        <h3 class="h5 mb-1">{{ candidate.suggested_name }}{% if candidate.email and candidate.email != candidate.suggested_name %} <small class="text-muted">{{ candidate.email }}</small>{% endif %}</h3>
+        <h3 class="h5 mb-1">{{ candidate.suggested_name }}{% if candidate.email and candidate.email|lower != candidate.suggested_name|lower %} <small class="text-muted">{{ candidate.email }}</small>{% endif %}</h3>
         <p class="mb-2 text-muted">{% trans count=candidate.datasets|length %}{{ count }} dataset{% pluralize %}{{ count }} datasets{% endtrans %}</p>
         {% if candidate.variants|length > 1 %}
           <p class="mb-1">{{ _('Names used:') }} {% for variant, count in candidate.variants %}{{ variant }} ({{ count }}){% if not loop.last %}, {% endif %}{% endfor %}</p>
@@ -150,12 +150,12 @@
               <select class="form-select form-select-sm" name="contact_point_id" aria-label="{{ _('Existing contact point') }}">
                 {% if candidate.matches %}
                   <optgroup label="{{ _('Same email or name') }}">
-                    {% for item in candidate.matches %}<option value="{{ item.id }}">{{ item.display_name }}{% if item.email %} ({{ item.email }}){% endif %}</option>{% endfor %}
+                    {% for item in candidate.matches %}<option value="{{ item.id }}">{{ h.actor_registry_contact_point_label(item) }}</option>{% endfor %}
                   </optgroup>
                 {% endif %}
                 <optgroup label="{{ _('All contact points') }}">
                   {% if not candidate.matches %}<option value="">{{ _('Select contact point…') }}</option>{% endif %}
-                  {% for item in all_contact_points %}<option value="{{ item.id }}">{{ item.display_name }}{% if item.email %} ({{ item.email }}){% endif %}</option>{% endfor %}
+                  {% for item in all_contact_points %}<option value="{{ item.id }}">{{ h.actor_registry_contact_point_label(item) }}</option>{% endfor %}
                 </optgroup>
               </select>
             </div>
@@ -216,7 +216,7 @@
             {% if close_check.needs_confirmation %}
               <div class="alert alert-warning" data-close-warning>
                 <ul class="mb-2">
-                  {% if close_check.no_contact_point %}<li>{% trans count=close_check.no_contact_point %}{{ count }} dataset will have no contact point in the export. A contact point is required in DCAT-AP.{% pluralize %}{{ count }} datasets will have no contact point in the export. A contact point is required in DCAT-AP.{% endtrans %}</li>{% endif %}
+                  {% if close_check.no_contact_point %}<li>{% trans count=close_check.no_contact_point %}{{ count }} dataset will have no contact point in the export. A contact point is required in DCAT-AP.{% pluralize %}{{ count }} datasets will have no contact point in the export. A contact point is required in DCAT-AP.{% endtrans %}{% if close_check.skipped %} <span data-close-skipped>{% trans count=close_check.skipped %}Of these, {{ count }} was skipped in the migration.{% pluralize %}Of these, {{ count }} were skipped in the migration.{% endtrans %}</span>{% endif %}</li>{% endif %}
                   {% if close_check.free_text_publisher %}<li>{% trans count=close_check.free_text_publisher %}{{ count }} dataset has its publisher only in free text: the export will give its organization as publisher instead.{% pluralize %}{{ count }} datasets have their publisher only in free text: the export will give their organization as publisher instead.{% endtrans %}</li>{% endif %}
                 </ul>
                 <div class="form-check">

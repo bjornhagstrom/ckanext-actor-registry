@@ -625,8 +625,8 @@ and ckanext-dcat's free-text publisher, are then hidden in forms and on dataset 
 hold under a fold in the form) and are no longer exported; their values stay stored, and saving a
 dataset keeps them. It takes effect at
 once, without a restart, and the migration can be reopened. If datasets are
-still without a contact point, the page says how many and asks you to
-confirm. Closing sets
+still without a contact point, the page says how many, and how many of them were
+skipped, and asks you to confirm. Closing sets
 `ckanext.actor_registry.legacy_contact_fields` to false at runtime (see
 [Installation](docs/INSTALLATION.md#ckans-own-contact-fields-in-the-dcat-export)).
 
@@ -675,7 +675,8 @@ missing stands out, and what is set has an Edit link to the dataset's form;
 Nothing already set is overwritten, leaving the page with something ticked or
 chosen but not saved asks first, and a save or a filter comes back to the list,
 not to the top of the page. The list is paginated, and private datasets only
-appear for people who may see them.
+appear for people who may see them. While the migration is open, the page says how many of the datasets that lack a
+contact point were skipped there, with a link to them.
 
 **An inline fix on the dataset's own page.** Opening any dataset that is
 missing a publisher and/or a contact point shows a warning box near the top
