@@ -100,8 +100,7 @@ def test_actor_and_contact_cannot_share_uri_at_application_level():
 
 
 def _set_extras(package_id, extras):
-    """Write package.extras directly (a jsonb column, verified empirically
-    against the -dev stack -- see aktorsregister-sammanslagning-plan.md),
+    """Write package.extras directly (a jsonb column),
     bypassing the extras-list/scheming validator pipeline so this test
     only exercises datasets_for_actor()'s own SQL, not extras validation.
     """
@@ -150,8 +149,7 @@ def test_datasets_for_actor_decodes_double_encoded_contact_point_list():
     dataset = factories.Dataset(owner_org=organization["id"])
     # Matches ckanext-scheming's real multiple_select serialisation for
     # contact_point_ids: a JSON string whose *content* is itself a
-    # JSON-encoded list (verified against the -dev stack, see
-    # aktorsregister-sammanslagning-plan.md), not a plain jsonb array.
+    # JSON-encoded list, not a plain jsonb array.
     _set_extras(
         dataset["id"],
         {"contact_point_ids": json.dumps([contact_a.id, contact_b.id])},

@@ -31,7 +31,7 @@ def _headers(user):
 
 @pytest.mark.parametrize(
     "raw, expected",
-    [("  Kontakt@Skelleftea.SE ", "kontakt@skelleftea.se"), ("", "")],
+    [("  Kontakt@Example.SE ", "kontakt@example.se"), ("", "")],
 )
 def test_email_is_trimmed_and_lowercased(raw, expected):
     assert validation.normalise_email(raw) == (expected, None)
@@ -42,23 +42,23 @@ def test_invalid_email_is_rejected(bad):
     assert validation.normalise_email(bad)[1]
 
 
-@pytest.mark.parametrize("good", ["https://www.skelleftea.se", "http://example.org/x?y=1", ""])
+@pytest.mark.parametrize("good", ["https://www.example.org", "http://example.org/x?y=1", ""])
 def test_absolute_http_urls_are_accepted(good):
     assert validation.normalise_url(good)[1] is None
 
 
-@pytest.mark.parametrize("bad", ["www.skelleftea.se", "ftp://example.org", "javascript:alert(1)", "https://", "https://a b.se"])
+@pytest.mark.parametrize("bad", ["www.example.org", "ftp://example.org", "javascript:alert(1)", "https://", "https://a b.se"])
 def test_non_http_or_relative_urls_are_rejected(bad):
     assert validation.normalise_url(bad)[1]
 
 
-@pytest.mark.parametrize("good", ["+46 910 73 50 00", "0910-73 50 00", "(0910) 735000", "  +46910735000  ", ""])
+@pytest.mark.parametrize("good", ["+46 123 45 67 89", "0123-45 67 89", "(0123) 456789", "  +46123456789  ", ""])
 def test_reasonable_phone_formats_are_accepted(good):
     assert validation.normalise_phone(good)[1] is None
 
 
 def test_phone_whitespace_is_collapsed_but_format_is_kept():
-    assert validation.normalise_phone("+46   910  73 50 00")[0] == "+46 910 73 50 00"
+    assert validation.normalise_phone("+46   123  45 67 89")[0] == "+46 123 45 67 89"
 
 
 @pytest.mark.parametrize("bad", ["call me", "12", "+46abc12345"])
@@ -101,12 +101,12 @@ def test_contactpoint_quick_create_validates_email_phone_and_url(app):
 
     ok = app.post(
         "/contactpoints/quick-create",
-        data={"name": "K", "email": "K@Example.org", "phone": "+46   910 73 50 00"},
+        data={"name": "K", "email": "K@Example.org", "phone": "+46   123 45 67 89"},
         headers=headers,
     )
     assert ok.status_code == 200
     assert ok.json["contact_point"]["email"] == "k@example.org"
-    assert ok.json["contact_point"]["phone"] == "+46 910 73 50 00"
+    assert ok.json["contact_point"]["phone"] == "+46 123 45 67 89"
 
 
 def test_contactpoint_full_form_shows_field_error_and_does_not_save(app):

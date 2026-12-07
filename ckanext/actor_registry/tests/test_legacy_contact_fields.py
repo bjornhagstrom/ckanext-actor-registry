@@ -13,7 +13,7 @@ from ckan import model as ckan_model
 from ckan.tests import factories, helpers
 
 from ckanext.actor_registry import model
-from ckanext.actor_registry.profiles import VCARD, _without_legacy_contact_fields
+from ckanext.actor_registry.profiles import VCARD, _without_free_text_contacts
 from ckanext.dcat.profiles import DCAT
 
 pytestmark = [
@@ -81,11 +81,11 @@ def test_once_switched_the_old_fields_are_never_exported():
 def test_leaving_out_the_old_fields_does_not_change_the_input():
     original = {"title": "T", "maintainer": "M", "extras": [
         {"key": "contact_email", "value": "x@example.org"}, {"key": "theme", "value": "t"}]}
-    exported = _without_legacy_contact_fields(original)
+    exported = _without_free_text_contacts(original)
     assert exported == {"title": "T", "extras": [{"key": "theme", "value": "t"}]}
     assert original["maintainer"] == "M" and len(original["extras"]) == 2
     untouched = {"title": "T"}
-    assert _without_legacy_contact_fields(untouched) is untouched
+    assert _without_free_text_contacts(untouched) is untouched
 
 
 # The variants and the faulty data, straight through the profile.

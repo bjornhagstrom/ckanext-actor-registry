@@ -23,8 +23,11 @@ CKAN_DATASET = "ckanext.scheming:ckan_dataset.yaml"
 
 
 def _schema(*names):
-    return {"scheming_version": 2, "dataset_type": "dataset",
-            "dataset_fields": [{"field_name": name, "label": name} for name in names]}
+    fields = [{"field_name": name, "label": name} for name in names]
+    for field in fields:
+        if field["field_name"] == "contact":   # ckanext-dcat's contact is a repeating field
+            field["repeating_subfields"] = [{"field_name": "name"}, {"field_name": "email"}]
+    return {"scheming_version": 2, "dataset_type": "dataset", "dataset_fields": fields}
 
 
 def _names(schema):

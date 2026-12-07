@@ -36,7 +36,7 @@ def _record(cls, name, **extra):
     return record_id
 
 
-def _actor(name="Skellefteå kommun", **extra):
+def _actor(name="Example City", **extra):
     return _record(model.Actor, name, actor_kind="organization", active=extra.pop("active", True), **extra)
 
 
@@ -202,7 +202,7 @@ def test_records_and_dataset_links_survive_a_dropped_session():
     ckan_model.Session.remove()
     ckan_model.meta.engine.dispose()
 
-    assert model.get_actor(actor_id).name == "Skellefteå kommun"
+    assert model.get_actor(actor_id).name == "Example City"
     assert model.get_contact_point(contact_id).name == "Kontaktcenter"
     shown = helpers.call_action("package_show", context=context, id=dataset["id"])
     assert shown["publisher_actor_id"] == actor_id

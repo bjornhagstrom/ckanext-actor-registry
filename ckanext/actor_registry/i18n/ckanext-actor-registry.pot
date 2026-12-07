@@ -1207,6 +1207,15 @@ msgstr ""
 msgid "from Maintainer"
 msgstr ""
 
+#: ckanext/actor_registry/templates/actor_registry/migrate.html:12
+#, python-format
+msgid "from %(field)s"
+msgstr ""
+
+#: ckanext/actor_registry/templates/actor_registry/migrate.html:147
+msgid "It also gets the most common phone and web address of the datasets you link. For all the datasets in the group, that is:"
+msgstr ""
+
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:11
 msgid "from Author"
 msgstr ""

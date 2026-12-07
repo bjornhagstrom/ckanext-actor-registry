@@ -38,12 +38,12 @@ def _create_registry_records():
     contact_id = str(uuid.uuid4())
     actor = model.Actor(
         id=actor_id,
-        name="Skellefteå kommun",
+        name="Example City",
         actor_kind="organization",
         actor_type="https://example.org/concepts/public-body",
-        identifier="212000-2643",
-        uri="https://example.org/actors/skelleftea-kommun",
-        url="https://www.skelleftea.se",
+        identifier="123456-7890",
+        uri="https://example.org/actors/example-city",
+        url="https://www.example.org",
         active=True,
     )
     contact = model.ContactPoint(
@@ -51,9 +51,9 @@ def _create_registry_records():
         actor_id=actor_id,
         name="Kontaktcenter",
         email="kontakt@example.org",
-        phone="+46 910 73 50 00",
+        phone="+46 123 45 67 89",
         uri="https://example.org/contact-points/kontaktcenter",
-        url="https://www.skelleftea.se/kontakt",
+        url="https://www.example.org/contact",
         active=True,
     )
     ckan_model.Session.add_all([actor, contact])
@@ -138,7 +138,7 @@ def test_dcat_action_exports_registry_metadata_in_all_public_formats(
         assert (
             telephone_nodes[0],
             VCARD.hasValue,
-            URIRef("tel:+46910735000"),
+            URIRef("tel:+46123456789"),
         ) in graph
 
     assert len(graphs["turtle"]) == len(graphs["xml"]) == len(graphs["json-ld"])
@@ -187,7 +187,7 @@ def test_export_conforms_to_official_dcat_ap_3_shapes(
 @pytest.mark.ckan_config("ckan.locale_default", "en")
 def test_names_in_other_languages_are_exported_with_their_language():
     actor, contact = _create_registry_records()
-    actor.set_translations({"sv": {"name": "Skellefteå kommun (sv)"}, "pt_BR": {"name": "Município de Skellefteå"}})
+    actor.set_translations({"sv": {"name": "Example City (sv)"}, "pt_BR": {"name": "Cidade Exemplo"}})
     contact.set_translations({"sv": {"name": "Kontaktcenter (sv)"}})
     ckan_model.Session.commit()
     sysadmin = factories.Sysadmin()
@@ -199,7 +199,7 @@ def test_names_in_other_languages_are_exported_with_their_language():
     graph = _parse(helpers.call_action("dcat_dataset_show", context=context, id=dataset["id"], format="ttl"), "turtle")
     # The default name tagged with the default language, and every other language with its BCP 47 tag.
     assert set(graph.objects(URIRef(actor.uri), FOAF.name)) == {
-        Literal("Skellefteå kommun", lang="en"), Literal("Skellefteå kommun (sv)", lang="sv"),
-        Literal("Município de Skellefteå", lang="pt-BR")}
+        Literal("Example City", lang="en"), Literal("Example City (sv)", lang="sv"),
+        Literal("Cidade Exemplo", lang="pt-BR")}
     assert set(graph.objects(URIRef(contact.uri), VCARD.fn)) == {
         Literal("Kontaktcenter", lang="en"), Literal("Kontaktcenter (sv)", lang="sv")}

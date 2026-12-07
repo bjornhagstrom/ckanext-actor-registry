@@ -207,6 +207,12 @@ def legacy_editable(field, data, errors=None):
     return legacy_contact_fields_in_use() and not legacy_registry_has_value(field, data) and legacy_has_value(field, data)
 
 
+def has_contact_points(data):
+    """Whether the dataset has registry contact points (they then replace ckanext-dcat's contact on the page, as in the
+    export)."""
+    return bool(contactpoints_display((data or {}).get("contact_point_ids")))
+
+
 def legacy_shown_on_page(field, data):
     """Whether the dataset page (and so the export) shows an old free-text field: while the migration is open and the
     registry field is empty."""

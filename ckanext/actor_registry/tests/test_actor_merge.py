@@ -225,8 +225,7 @@ def test_merge_submit_performs_merge_and_redirects_to_kept_actor(app):
 # --- A merged (soft-retired) actor's URI still resolves -----------------
 #
 # Full RDF markup for a merged actor (e.g. dct:isReplacedBy) is explicitly
-# a nice-to-have in aktorsregister-sammanslagning-plan.md, not blocking for
-# the PoC -- there is no per-actor RDF/content-negotiation endpoint in this
+# a later improvement -- there is no per-actor RDF/content-negotiation endpoint in this
 # extension to extend yet (ckanext-dcat's RDF profile only covers dataset
 # export, see test_rdf_endpoint.py). This pins the part that IS decided:
 # the page must keep responding 200 with a clear pointer to the surviving

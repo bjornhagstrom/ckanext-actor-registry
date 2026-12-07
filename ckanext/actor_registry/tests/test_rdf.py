@@ -14,8 +14,8 @@ def _profile():
 
 
 def test_telephone_uri_normalizes_common_display_formatting():
-    assert telephone_uri("+46 (0)910-12 34 56") == "tel:+460910123456"
-    assert telephone_uri("tel:+46 910 12 34 56") == "tel:+46910123456"
+    assert telephone_uri("+46 (0)123-12 34 56") == "tel:+460123123456"
+    assert telephone_uri("tel:+46 123 12 34 56") == "tel:+46123123456"
     assert telephone_uri("") == ""
 
 
@@ -32,7 +32,7 @@ def test_contact_is_serialized_as_vcard_with_clickable_phone():
             "name": "Datakontakt",
             "email": "data@example.org",
             "url": "https://example.org/contact",
-            "phone": "+46 910 12 34 56",
+            "phone": "+46 123 12 34 56",
         },
     )
 
@@ -46,7 +46,7 @@ def test_contact_is_serialized_as_vcard_with_clickable_phone():
     phone_nodes = list(graph.objects(contact_ref, VCARD.hasTelephone))
     assert len(phone_nodes) == 1
     assert (phone_nodes[0], RDF.type, VCARD.Voice) in graph
-    assert (phone_nodes[0], VCARD.hasValue, URIRef("tel:+46910123456")) in graph
+    assert (phone_nodes[0], VCARD.hasValue, URIRef("tel:+46123123456")) in graph
 
 
 def test_contact_without_phone_has_no_telephone_node():
@@ -94,7 +94,7 @@ def test_publisher_is_a_distinct_foaf_agent():
                 {
                     "uri": str(publisher_ref),
                     "name": "Miljönämnden",
-                    "identifier": "212000-2643",
+                    "identifier": "123456-7890",
                     "url": "https://example.org/environment-board",
                 }
             ]
@@ -107,7 +107,7 @@ def test_publisher_is_a_distinct_foaf_agent():
     assert (dataset_ref, DCT.publisher, publisher_ref) in graph
     assert (publisher_ref, RDF.type, FOAF.Agent) in graph
     assert (publisher_ref, FOAF.name, Literal("Miljönämnden")) in graph
-    assert (publisher_ref, DCT.identifier, Literal("212000-2643")) in graph
+    assert (publisher_ref, DCT.identifier, Literal("123456-7890")) in graph
     assert not list(graph.objects(dataset_ref, DCAT.contactPoint))
 
 
@@ -134,12 +134,12 @@ def test_resolve_contact_and_publisher_does_not_mutate_input(monkeypatch):
         "email": "data@example.org",
         "url": "https://example.org/contact",
         "uri": "https://example.org/contact/data",
-        "phone": "+46910123456",
+        "phone": "+46123123456",
     }
     actor = {
         "id": "actor-1",
         "name": "Miljönämnden",
-        "identifier": "212000-2643",
+        "identifier": "123456-7890",
         "uri": "https://example.org/actor/environment-board",
         "url": "https://example.org/environment-board",
         "email": "board@example.org",
@@ -172,13 +172,13 @@ def test_resolve_contact_and_publisher_does_not_mutate_input(monkeypatch):
             "email": "data@example.org",
             "url": "https://example.org/contact",
             "uri": "https://example.org/contact/data",
-            "phone": "+46910123456",
+            "phone": "+46123123456",
         }
     ]
     assert resolved["publisher"] == [
         {
             "name": "Miljönämnden",
-            "identifier": "212000-2643",
+            "identifier": "123456-7890",
             "uri": "https://example.org/actor/environment-board",
             "url": "https://example.org/environment-board",
             "email": "board@example.org",

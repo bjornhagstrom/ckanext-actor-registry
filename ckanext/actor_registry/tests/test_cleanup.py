@@ -75,7 +75,7 @@ def test_choosing_an_inactive_or_missing_publisher_names_it():
 def test_the_form_shows_an_inactive_publisher_and_does_not_offer_it_to_others(app):
     sysadmin = factories.SysadminWithToken()
     actor = _actor(name="Old Board")
-    actor.identifier, actor.identifier_scheme, actor.url = "212000-1234", "orgnr", "https://example.org/board"
+    actor.identifier, actor.identifier_scheme, actor.url = "123456-1234", "orgnr", "https://example.org/board"
     actor.set_translations({"sv": {"name": "Gamla nämnden"}})
     ckan_model.Session.commit()
     dataset = _dataset(_org(), publisher_actor_id=actor.id)
@@ -85,7 +85,7 @@ def test_the_form_shows_an_inactive_publisher_and_does_not_offer_it_to_others(ap
     assert option["value"] == actor.id and option["data-name"] == "Old Board"
     # It carries its details, so that a quick edit keeps them instead of emptying them (0.7.0).
     assert (option["data-kind"], option["data-identifier"], option["data-identifier-scheme"], option["data-url"]) == (
-        "organization", "212000-1234", "orgnr", "https://example.org/board")
+        "organization", "123456-1234", "orgnr", "https://example.org/board")
     assert json.loads(option["data-translations"])["sv"]["name"] == "Gamla nämnden"
     assert 'data-publisher-unavailable="inactive"' in form
     new_form = _get(app, sysadmin, "/dataset/new")

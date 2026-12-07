@@ -65,17 +65,17 @@ def test_contactpoint_form_help_texts_are_localised(app, prefix, text):
 @pytest.mark.parametrize(
     "prefix, expected",
     [
-        ("/en", 'is already used by the publisher "Skellefteå kommun"'),
-        ("/sv", 'används redan av utgivaren "Skellefteå kommun"'),
-        ("/sv_SE", 'används redan av utgivaren "Skellefteå kommun"'),
+        ("/en", 'is already used by the publisher "Example City"'),
+        ("/sv", 'används redan av utgivaren "Example City"'),
+        ("/sv_SE", 'används redan av utgivaren "Example City"'),
     ],
 )
 def test_identifier_conflict_message_is_localised(app, prefix, expected):
     actor_id = str(uuid.uuid4())
     ckan_model.Session.add(
         model.Actor(
-            id=actor_id, name="Skellefteå kommun", actor_kind="organization",
-            identifier="212000-2643", identifier_scheme="SE:ORGNR",
+            id=actor_id, name="Example City", actor_kind="organization",
+            identifier="123456-7890", identifier_scheme="SE:ORGNR",
             uri=f"https://example.org/actor/{actor_id}", active=True,
         )
     )
@@ -84,7 +84,7 @@ def test_identifier_conflict_message_is_localised(app, prefix, expected):
 
     response = app.post(
         f"{prefix}/actors/quick-create",
-        data={"name": "Dubblett", "identifier": "212000-2643", "identifier_scheme": "SE:ORGNR"},
+        data={"name": "Dubblett", "identifier": "123456-7890", "identifier_scheme": "SE:ORGNR"},
         headers=headers,
     )
 

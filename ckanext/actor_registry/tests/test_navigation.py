@@ -116,7 +116,7 @@ def test_the_dashboard_has_a_tab_to_the_registry_for_those_who_may_edit(app):
     assert 'href="/actor-registry/todo"' not in _get(app, nobody, "/dashboard/datasets")
 
 
-# --- 0.6.0 (Björn's test 2026-11-14): controls only when they can do something ------------------
+# --- 0.6.0: controls only when they can do something ------------------
 
 def _contact_point(name, active=True):
     import uuid

@@ -149,8 +149,7 @@ def test_without_a_dcat_contact_point_the_fingerprint_is_the_one_from_before():
                                contact=json.dumps(DCAT_DESK))) != before
 
 
-# ckanext-dcat's multilingual schema stores the name as name_translated (found by Codex's
-# release review of 0.5.0): without it a contact point with only a translated name was lost.
+# ckanext-dcat's multilingual schema stores the name as name_translated: without it a contact point with only a translated name was lost.
 TRANSLATED = {"en": "Open Data Desk", "sv": "Öppna data-disken"}
 
 
@@ -186,7 +185,7 @@ def test_the_fingerprint_tells_a_removed_email_from_an_email_written_into_the_na
 def test_stored_decision_values_with_and_without_a_dcat_contact_point():
     old = cm.MigrationDecision(source_values=json.dumps(["Desk", "", "", ""]))
     assert old.values() == {"maintainer": "Desk", "maintainer_email": "", "author": "",
-                            "author_email": "", "contact": ""}
+                            "author_email": "", "contact": "", "contact_fields": ""}
     new = cm.MigrationDecision(source_values=json.dumps(["", "", "", "", "Open Data Desk <desk@example.org>"]))
     assert new.values()["contact"] == "Open Data Desk <desk@example.org>"
     assert cm.MigrationDecision(source_values=json.dumps(["a", "b"])).values() is None
@@ -528,7 +527,7 @@ def test_the_page_lists_candidates_and_the_overview(app):
 
 @_page_mark
 def test_the_overview_counts_what_has_only_free_text_and_what_is_linked(app):
-    # Björn 2026-11-14: the total with free-text details never changes (the old values stay
+    # The total with free-text details never changes (the old values stay
     # in hidden fields), so the overview shows what has ONLY free text, and what is linked.
     sysadmin = factories.SysadminWithToken()
     org = _org()
@@ -722,7 +721,7 @@ def test_a_contact_point_that_no_longer_exists_is_explained():
 def test_the_form_shows_an_inactive_contact_point_instead_of_dropping_it(app):
     sysadmin = factories.SysadminWithToken()
     contact = _contact_point(name="Old Desk")
-    contact.phone, contact.url = "+46910000000", "https://example.org/desk"
+    contact.phone, contact.url = "+46123000000", "https://example.org/desk"
     contact.set_translations({"sv": {"name": "Gamla disken"}})
     ckan_model.Session.commit()
     dataset = _dataset(_org(), contact_point_ids=[contact.id])
@@ -732,7 +731,7 @@ def test_the_form_shows_an_inactive_contact_point_instead_of_dropping_it(app):
     assert option["value"] == contact.id and option["data-name"] == "Old Desk"
     # It carries its details, so that a quick edit keeps them instead of emptying them (0.7.0).
     assert (option["data-email"], option["data-phone"], option["data-url"]) == (
-        "desk@example.org", "+46910000000", "https://example.org/desk")
+        "desk@example.org", "+46123000000", "https://example.org/desk")
     assert json.loads(option["data-translations"]) == {"sv": {"name": "Gamla disken"}}
     assert 'data-contactpoint-unavailable="inactive"' in html
     assert "“Old Desk” is inactive. It stays on this dataset" in html

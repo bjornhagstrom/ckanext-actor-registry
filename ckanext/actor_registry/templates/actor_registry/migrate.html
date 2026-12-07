@@ -6,14 +6,17 @@
 {% block subtitle %}{{ _('Create contact points from the datasets') }} - {{ _('Contact points') }}{% endblock %}
 {% block breadcrumb_content %}<li class="active">{{ _('Contact points') }}</li>{% endblock %}
 {% block primary_content_inner %}
-  {#- Where the contact details come from: ckanext-dcat's free-text contact point, Maintainer or Author (contact_migration.contact_source). -#}
-  {% macro source_label(item) %}{% if item.source == 'contact' %}{{ _('Contact point (free text)') }}{% elif item.source == 'maintainer' %}{{ _('Maintainer') }}{% else %}{{ _('Author') }}{% endif %}{% endmacro %}
-  {% macro source_from(item) %}{% if item.source == 'contact' %}{{ _('from Contact point (free text)') }}{% elif item.source == 'maintainer' %}{{ _('from Maintainer') }}{% else %}{{ _('from Author') }}{% endif %}{% endmacro %}
+  {#- Where the contact details come from: ckanext-dcat's free-text contact point, the fields of the setting
+      ckanext.actor_registry.migrate.contact_fields (by the field's own name), Maintainer or Author (contact_migration.contact_source). -#}
+  {#- A field of the setting by its label in the schema, as the form shows it; by its name outside the schema. -#}
+  {% macro field_name(item) %}{{ h.scheming_language_text(item.source_label) if item.source_label else item.source_field }}{% endmacro %}
+  {% macro source_label(item) %}{% if item.source == 'contact' %}{{ _('Contact point (free text)') }}{% elif item.source == 'contact_fields' %}{{ field_name(item) }}{% elif item.source == 'maintainer' %}{{ _('Maintainer') }}{% else %}{{ _('Author') }}{% endif %}{% endmacro %}
+  {% macro source_from(item) %}{% if item.source == 'contact' %}{{ _('from Contact point (free text)') }}{% elif item.source == 'contact_fields' %}{{ _('from %(field)s', field=field_name(item)) }}{% elif item.source == 'maintainer' %}{{ _('from Maintainer') }}{% else %}{{ _('from Author') }}{% endif %}{% endmacro %}
   {% macro also_label(item) %}{% if item.source == 'contact' %}{{ _('Also mentioned:') }}{% else %}{{ _('Author also mentioned:') }}{% endif %}{% endmacro %}
   {% macro dataset_label(item) %}<a href="{{ h.url_for('dataset.read', id=item.name_slug) }}">{{ item.title }}</a>
                         {% if item.organization %}<span class="text-muted">· {{ item.organization }}</span>{% endif %}
                         {% if item.private %}<span class="badge bg-secondary">{{ _('Private') }}</span>{% endif %}
-                        <span class="text-muted">· {{ source_from(item) }}: {{ item.name or '–' }}{% if item.raw_email %} &lt;{{ item.raw_email }}&gt;{% endif %}</span>
+                        <span class="text-muted">· {{ source_from(item) }}: {{ item.name or '–' }}{% if item.raw_email %} &lt;{{ item.raw_email }}&gt;{% endif %}{% for detail in [item.phone, item.url, item.address] if detail %}, <span data-contact-detail>{{ detail }}</span>{% endfor %}</span>
                         {% if item.also %}<br><small data-also-mentioned>{{ also_label(item) }} {{ item.also.name or '–' }}{% if item.also.email %} &lt;{{ item.also.email }}&gt;{% endif %}</small>{% endif %}{% endmacro %}
   {% asset 'actor_registry/migrate-select' %}
   {# The datasets of a group as a table (the same for a small and a large group): one box in the heading for all or none, headings that sort the rows.
@@ -36,7 +39,7 @@
               <td><a href="{{ h.url_for('dataset.read', id=item.name_slug) }}">{{ item.title }}</a>{% if item.private %} <span class="badge bg-secondary">{{ _('Private') }}</span>{% endif %}</td>
               <td>{{ item.organization or '–' }}</td>
               <td>{{ source_label(item) }}</td>
-              <td>{{ item.name or '–' }}{% if item.also %}<br><small class="text-muted" data-also-mentioned>{{ also_label(item) }} {{ item.also.name or '–' }}{% if item.also.email %} &lt;{{ item.also.email }}&gt;{% endif %}</small>{% endif %}</td>
+              <td>{{ item.name or '–' }}{% for detail in [item.phone, item.url, item.address] if detail %}<br><small class="text-muted" data-contact-detail>{{ detail }}</small>{% endfor %}{% if item.also %}<br><small class="text-muted" data-also-mentioned>{{ also_label(item) }} {{ item.also.name or '–' }}{% if item.also.email %} &lt;{{ item.also.email }}&gt;{% endif %}</small>{% endif %}</td>
               <td>{{ item.raw_email or '–' }}</td>
             </tr>
           {% endfor %}
@@ -140,6 +143,10 @@
                 <label class="form-label small" for="e-{{ number }}">{{ _('Email') }}</label>
                 <input class="form-control form-control-sm" id="e-{{ number }}" name="email" value="{{ candidate.email }}">
               </div>
+              {% if candidate.phone or candidate.url %}
+              <p class="small mb-0" data-new-details>{{ _('It also gets the most common phone and web address of the datasets you link. For all the datasets in the group, that is:') }}
+                {{ [candidate.phone, candidate.url]|select|join(', ') }}</p>
+              {% endif %}
               <p class="help-block small mb-0">{{ _('Prefer the name of a function, such as "GIS Support", over a person.') }}</p>
             </div>
             <div class="form-check">

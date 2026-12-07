@@ -107,7 +107,7 @@ def test_one_save_sets_every_rows_own_choices_and_the_bars_on_the_ticked_rows(ap
 
 @_page_mark
 def test_a_ticked_row_with_its_own_choice_is_saved_with_nothing_in_the_bar(app):
-    # Björn's test, 2026-11-17: two rows ticked, a contact point chosen on one, Save: nothing was saved.
+    # Two rows ticked, a contact point chosen on one, Save: nothing was saved.
     sysadmin = factories.SysadminWithToken()
     desk = _contact_point("Desk")
     chosen, plain = _dataset(_org(), title="Chosen"), _dataset(_org(), title="Plain")

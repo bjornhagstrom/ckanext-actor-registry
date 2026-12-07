@@ -65,9 +65,9 @@ select.options = [{
   textContent: 'Gymnasieförvaltningen',
   dataset: {
     kind: 'organization',
-    identifier: '212000-2643',
+    identifier: '123456-7890',
     description: 'Testutgivare',
-    url: 'https://www.skelleftea.se/'
+    url: 'https://www.example.org/'
   }
 }];
 select.selectedIndex = 0;
@@ -76,9 +76,9 @@ jqueryHandler();
 assert.equal(preview.children.length, 1);
 assert.equal(preview.children[0].children[0].children[0].textContent, 'Gymnasieförvaltningen');
 assert.equal(preview.children[0].children[1].textContent, 'Kind: Organization');
-assert.equal(preview.children[0].children[2].textContent, 'Identifier: 212000-2643');
+assert.equal(preview.children[0].children[2].textContent, 'Identifier: 123456-7890');
 assert.equal(preview.children[0].children[3].textContent, 'Description: Testutgivare');
-assert.equal(preview.children[0].children[4].children[0].href, 'https://www.skelleftea.se/');
+assert.equal(preview.children[0].children[4].children[0].href, 'https://www.example.org/');
 console.log('Utgivarförhandsvisning via jQuery/Select2: OK');
 
 // Only http(s) URLs become links in the publisher preview.

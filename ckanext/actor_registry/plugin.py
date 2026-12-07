@@ -4,7 +4,7 @@ import ckan.plugins as plugins
 import ckan.plugins.toolkit as toolkit
 from ckan import model as ckan_model
 
-from ckanext.actor_registry import actions, auth, cli, helpers, model, validators, views
+from ckanext.actor_registry import actions, auth, cli, contact_fields, helpers, model, validators, views
 
 
 @toolkit.blanket.config_declarations
@@ -20,6 +20,9 @@ class ActorRegistryPlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.IClick)
 
     def update_config(self, config):
+        # A mistake in the migration's contact fields stops CKAN at start, with the message, rather than at the first
+        # visit to the migration page.
+        contact_fields.parse(config.get(contact_fields.OPTION, ""))
         toolkit.add_template_directory(config, "templates")
         toolkit.add_resource("assets", "actor_registry")
 
@@ -79,6 +82,7 @@ class ActorRegistryPlugin(plugins.SingletonPlugin):
             "actor_registry_legacy_editable": helpers.legacy_editable,
             "actor_registry_legacy_has_value": helpers.legacy_has_value,
             "actor_registry_legacy_shown_on_page": helpers.legacy_shown_on_page,
+            "actor_registry_has_contact_points": helpers.has_contact_points,
             "actor_registry_is_sysadmin": helpers.is_sysadmin,
             "actor_registry_legacy_notice_once": helpers.legacy_notice_once,
             "actor_registry_translation_languages": helpers.translation_languages,

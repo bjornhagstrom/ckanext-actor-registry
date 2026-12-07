@@ -352,8 +352,8 @@ def _dataset_pager(endpoint, page, total, **url_args):
 @blueprint.route("/contactpoints")
 def contactpoints_index():
     _require_login()
-    # 2026-09-19, samma beslut/mönster som för actors_index: inaktiva
-    # kontaktpunkter döljs som standard, en kryssruta visar dem igen.
+    # As in actors_index: inactive contact points are hidden by default, a
+    # checkbox shows them.
     show_inactive = request.args.get("show_inactive") == "1"
     everything = all_contact_points(True)
     # While datasets wait for the migration, Contact points opens on it from the menu (0.6.0); with only skipped ones
@@ -535,8 +535,8 @@ def contactpoints_edit(item_id):
 
 @blueprint.route("/contactpoints/<item_id>/delete", methods=["GET", "POST"])
 def contactpoints_delete(item_id):
-    # 2026-09-19, Björns beslut: samma sysadmin-only-gating och samma
-    # tvåstegsbekräftelse som actors_delete.
+    # For sysadmins only, with the same two-step confirmation as
+    # actors_delete.
     _require_sysadmin()
     item = get_contact_point(item_id)
     if not item:
@@ -635,11 +635,9 @@ def actors_index():
     if "missing" in request.args:
         return redirect(toolkit.url_for("actor_registry.todo_index", missing=request.args.get("missing")), code=301)
 
-    # 2026-09-19, Björns beslut: mergade/pensionerade aktörer (active=False)
-    # ska vara dolda som standard -- de är sammanslagningsrester, inte
-    # arbetsmaterial -- och bara visas om man aktivt kryssar i det. Tidigare
-    # skickades all_actors(True) hit ovillkorligt, vilket var precis det som
-    # gjorde listan skräpig.
+    # Merged or retired actors (active=False) are hidden by default: they are
+    # what is left of a merge, not material to work with, and are shown only
+    # when asked for.
     show_merged = request.args.get("show_merged") == "1"
 
     everything = all_actors(True)
@@ -974,10 +972,9 @@ def _parse_merge_ids(raw):
 
 @blueprint.route("/actors/<item_id>/delete", methods=["GET", "POST"])
 def actors_delete(item_id):
-    # 2026-09-19, Björns beslut: precis som sammanslagning är permanent
-    # borttagning sysadmin-only -- den är irreversibel (till skillnad från
-    # merge finns ingen merged_into_id att falla tillbaka på efteråt) och
-    # kan påverka datamängder över hela katalogen.
+    # Like merging, permanent deletion is for sysadmins only: it cannot be
+    # undone (unlike a merge there is no merged_into_id to fall back on) and
+    # can affect datasets across the whole catalogue.
     _require_sysadmin()
     item = get_actor(item_id)
     if not item:
@@ -1092,8 +1089,8 @@ def dataset_actor_link(package_id):
     and/or contact-point link directly from the dataset's own read page,
     without going through the full dataset edit form. Reuses the same
     field snippets (actors_multiple_select.html /
-    contactpoints_multiple_select.html) as that form, per Björn's
-    explicit request (2026-09-15) that people "recognize" the control.
+    contactpoints_multiple_select.html) as that form, so that editors
+    recognise the control.
 
     A partial update (package_patch), not package_update: only the
     field(s) actually posted are touched, everything else on the

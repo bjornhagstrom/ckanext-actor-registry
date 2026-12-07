@@ -22,7 +22,7 @@ def _headers(user):
     return {"Authorization": user["token"]}
 
 
-def _actor(name="Skellefteå kommun", active=True):
+def _actor(name="Example City", active=True):
     actor_id = str(uuid.uuid4())
     ckan_model.Session.add(
         model.Actor(id=actor_id, name=name, actor_kind="organization",
@@ -106,13 +106,13 @@ def test_admin_form_has_the_organization_dropdown_with_new_label(app):
 
 
 def test_public_page_shows_organization_only_when_set(app):
-    actor_id = _actor("Skellefteå kommun")
+    actor_id = _actor("Example City")
     linked, unlinked = _contact(actor_id), _contact(None, "Fristående")
 
     with_org = app.get(f"/sv/contactpoints/{linked}").get_data(as_text=True)
     without = app.get(f"/sv/contactpoints/{unlinked}").get_data(as_text=True)
 
-    assert "Tillhör organisation" in with_org and "Skellefteå kommun" in with_org
+    assert "Tillhör organisation" in with_org and "Example City" in with_org
     assert "Tillhör organisation" not in without and "Tillhör aktör" not in without
 
 

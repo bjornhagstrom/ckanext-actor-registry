@@ -5,8 +5,7 @@ from ckanext.actor_registry import model as registry_model
 from ckanext.actor_registry import language, validation
 
 # Fields that a merge can choose a value for. "uri" is deliberately excluded:
-# the surviving actor's URI is its RDF identity and is never a merge choice
-# (see aktorsregister-sammanslagning-plan.md, "Design: sammanslagning" #4).
+# the surviving actor's URI is its RDF identity and is never a merge choice.
 MERGEABLE_FIELDS = (
     "name",
     "actor_kind",
@@ -34,8 +33,7 @@ def actor_registry_actor_merge(context, data_dict):
         it the survivor keeps its own and gets the languages it lacks from
         the merged actor.
 
-    Effects (see aktorsregister-sammanslagning-plan.md, "Design:
-    sammanslagning" #6, for the full rationale):
+    Effects:
       - Chosen field values are written onto the surviving actor.
       - The merged actor's contact points move to the surviving actor
         (ContactPoint.actor_id).
@@ -196,8 +194,7 @@ def actor_registry_actor_delete(context, data_dict):
         explicit warning before the sysadmin confirms, since their "merged
         with X" pointer will go stale once X is gone.
 
-    See aktorsregister-sammanslagning-plan.md, decision 1, for why merges
-    soft-retire instead of deleting: a merged actor's URI may already be
+    Merges soft-retire instead of deleting: a merged actor's URI may already be
     referenced or cached outside this catalogue, and keeping the retired
     record lets that URI keep resolving (to a clear "merged with X"
     pointer) instead of 404ing. Deleting an actor -- especially an already-

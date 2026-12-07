@@ -39,7 +39,7 @@ def test_upgrade_from_contactpoints_prototype_preserves_existing_contact():
             "id": "legacy-contact",
             "name": "Befintlig kontaktpunkt",
             "email": "kontakt@example.org",
-            "phone": "+46 910 12 34 56",
+            "phone": "+46 123 12 34 56",
             "url": "https://example.org/contact",
             "uri": "https://example.org/contact-points/legacy",
             "active": True,
@@ -78,7 +78,7 @@ def test_upgrade_from_contactpoints_prototype_preserves_existing_contact():
     assert dict(saved) == {
         "name": "Befintlig kontaktpunkt",
         "email": "kontakt@example.org",
-        "phone": "+46 910 12 34 56",
+        "phone": "+46 123 12 34 56",
         "uri": "https://example.org/contact-points/legacy",
         "actor_id": None,
     }

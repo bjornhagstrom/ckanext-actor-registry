@@ -29,7 +29,7 @@ def _headers(user):
     return {"Authorization": user["token"]}
 
 
-def _actor(name="Skellefteå kommun"):
+def _actor(name="Example City"):
     actor_id = str(uuid.uuid4())
     ckan_model.Session.add(
         model.Actor(id=actor_id, name=name, actor_kind="organization",

@@ -11,6 +11,10 @@ Rules (see docs/CATALOGUE_SETUPS.md):
   its schemas) is the source when the dataset has one, because ckanext-dcat
   exports it before Maintainer: what is exported is what is migrated. The first
   one is used; a second one is shown as "also mentioned".
+- Then the catalogue's own contact fields, when the setting
+  ``ckanext.actor_registry.migrate.contact_fields`` names them (see
+  contact_fields.py): the first set with a name or an email. Its phone and web
+  address go to a new contact point too.
 - Otherwise Maintainer is the source; Author only when a dataset has no
   Maintainer. When both are set and differ, the author is shown as "also
   mentioned".
@@ -31,6 +35,7 @@ import hashlib
 import json
 import uuid
 from collections import Counter
+from types import SimpleNamespace
 from datetime import datetime
 
 from ckan import authz
@@ -39,6 +44,7 @@ from ckan.plugins import toolkit
 from sqlalchemy import Column, DateTime, String, Text, bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY, TEXT as PG_TEXT
 
+from ckanext.actor_registry import contact_fields as configured
 from ckanext.actor_registry import helpers, validation
 from ckanext.actor_registry import model as registry_model
 
@@ -47,7 +53,12 @@ SOURCE_FIELDS = ("maintainer", "maintainer_email", "author", "author_email")
 # takes part in a fingerprint when it has a value, so the fingerprints of
 # datasets skipped before it was read stay the same.
 DCAT_CONTACT_FIELD = "contact"
-ALL_SOURCE_FIELDS = SOURCE_FIELDS + (DCAT_CONTACT_FIELD,)
+# The fields named in ckanext.actor_registry.migrate.contact_fields, as one value: the source of a dataset whose contact
+# comes from them, and the last of the decision's stored values. Like the dcat contact, only there when it has a value.
+FIELDS_SOURCE = "contact_fields"
+ALL_SOURCE_FIELDS = SOURCE_FIELDS + (DCAT_CONTACT_FIELD, FIELDS_SOURCE)
+# Where a dataset row keeps the values of those fields, as {field: value}.
+FIELD_VALUES = "_contact_fields"
 LINKED, SKIPPED, UNSKIPPED, KEPT = "linked", "skipped", "unskipped", "kept"
 ACTIONS = ("create", "existing", "skip")
 
@@ -71,7 +82,7 @@ class MigrationDecision(toolkit.BaseModel):
             values = json.loads(self.source_values or "null")
         except ValueError:
             return None
-        if not isinstance(values, list) or len(values) not in (len(SOURCE_FIELDS), len(ALL_SOURCE_FIELDS)):
+        if not isinstance(values, list) or not len(SOURCE_FIELDS) <= len(values) <= len(ALL_SOURCE_FIELDS):
             return None
         return _values_dict(values)
 
@@ -174,25 +185,44 @@ def _dcat_text(value):
     return _contacts_text(shown) if shown else ""
 
 
-def source_values(row):
+def field_sets():
+    """The sets of ``ckanext.actor_registry.migrate.contact_fields`` (checked when CKAN starts, see plugin.py)."""
+    return configured.parse(toolkit.config.get(configured.OPTION, ""))
+
+
+def _field_pairs(row, sets):
+    """``[[field, value]]`` for every named field with a value, in the order of the setting."""
+    values = _get(row, FIELD_VALUES) or {}
+    pairs = [[field, clean(values.get(field))] for field in configured.field_names(sets)]
+    return [pair for pair in pairs if pair[1]]
+
+
+def source_values(row, sets=None):
     """The values a dataset's contact details come from, as a list: the four
     Maintainer/Author fields, plus ckanext-dcat's contact points as one text
-    when the dataset has any."""
+    when the dataset has any, plus the fields of the setting as one text when
+    any has a value (after the dcat text, "" when there is none)."""
+    sets = field_sets() if sets is None else sets
     values = [clean(_get(row, field)) for field in SOURCE_FIELDS]
     dcat_text = _dcat_text(_get(row, DCAT_CONTACT_FIELD))
-    if dcat_text:
+    fields_text = "; ".join("%s: %s" % (field, value) for field, value in _field_pairs(row, sets))
+    if dcat_text or fields_text:
         values.append(dcat_text)
+    if fields_text:
+        values.append(fields_text)
     return values
 
 
-def fingerprint(row):
+def fingerprint(row, sets=None):
     """A hash of the contact details, to see that they changed after a decision.
 
     The four Maintainer/Author fields as before; ckanext-dcat's contact points as
     structured values (name, email, every translation of the name), not as the
     text shown, so that "Desk <desk@example.org>" as a name is not the same as
-    the name "Desk" with that email. Unchanged for a dataset without them.
+    the name "Desk" with that email. The fields of the setting with a value, by
+    name. Unchanged for a dataset without them.
     """
+    sets = field_sets() if sets is None else sets
     values = [clean(_get(row, field)) for field in SOURCE_FIELDS]
     entries = [[clean(entry.get("name")), clean(entry.get("email")),
                 sorted(_translations(entry.get("name_translated")).items())]
@@ -200,23 +230,45 @@ def fingerprint(row):
     entries = [entry for entry in entries if entry[0] or entry[1] or entry[2]]
     if entries:
         values.append(entries)
+    pairs = _field_pairs(row, sets)
+    if pairs:
+        values.append({"fields": pairs})
     return hashlib.sha256(json.dumps(values).encode("utf-8")).hexdigest()
 
 
-def contact_source(row):
+def _from_fields(row, sets):
+    """The first set of the setting with a name or an email on the dataset, as its details, or None."""
+    values = _get(row, FIELD_VALUES) or {}
+    for mapping in sets:
+        found = {detail: clean(values.get(field)) for detail, field in mapping.items()}
+        if found.get("name") or found.get("email"):
+            found["source_field"] = mapping["name"] if found.get("name") else mapping["email"]   # the one with a value
+            return found
+    return None
+
+
+def contact_source(row, sets=None):
     """Where a dataset's contact details come from, or None when it has none.
 
-    Returns ``{"source", "name", "email", "email_valid", "raw_email", "also"}``;
-    ``source`` is ``contact`` (ckanext-dcat's contact point), ``maintainer``
-    or ``author``. ``also`` is a second dcat contact point, or the author when
-    it is set next to a different maintainer, as ``{"name", "email"}``.
+    Returns ``{"source", "name", "email", "email_valid", "raw_email", "also",
+    "phone", "url", "address", "source_field"}``; ``source`` is ``contact``
+    (ckanext-dcat's contact point), ``contact_fields`` (the fields of the
+    setting; ``source_field`` names the one with the name, or else the email),
+    ``maintainer`` or ``author``. ``also`` is a second dcat contact point, or
+    the author when it is set next to a different maintainer, as ``{"name",
+    "email"}``. Phone, web address and address only come from the setting's
+    fields ("" otherwise).
     """
+    sets = field_sets() if sets is None else sets
     contacts = dcat_contacts(_get(row, DCAT_CONTACT_FIELD))
+    from_fields = None if contacts else _from_fields(row, sets)
     maintainer = (clean(_get(row, "maintainer")), clean(_get(row, "maintainer_email")))
     author = (clean(_get(row, "author")), clean(_get(row, "author_email")))
     if contacts:
         source, name, raw_email = DCAT_CONTACT_FIELD, contacts[0]["name"], contacts[0]["email"]
         also = dict(contacts[1]) if len(contacts) > 1 else None
+    elif from_fields:
+        source, name, raw_email, also = FIELDS_SOURCE, from_fields.get("name", ""), from_fields.get("email", ""), None
     elif any(maintainer):
         source, (name, raw_email) = "maintainer", maintainer
         also = None
@@ -227,8 +279,11 @@ def contact_source(row):
     else:
         return None
     email, email_valid = normalise_email(raw_email)
+    extra = from_fields or {}
     return {"source": source, "name": name, "email": email if email_valid else "",
-            "email_valid": email_valid, "raw_email": raw_email, "also": also}
+            "email_valid": email_valid, "raw_email": raw_email, "also": also,
+            "phone": extra.get("phone", ""), "url": extra.get("url", ""), "address": extra.get("address", ""),
+            "source_field": extra.get("source_field", "")}
 
 
 def candidate_key(details):
@@ -276,24 +331,45 @@ def migratable_types():
 # --- Survey: what is done, skipped and remaining ---------------------------------------
 
 
-def _scoped_datasets(user, types):
+def _field_labels(types):
+    """{dataset type: {field name: label}} for the schemas of ``types``, so that the page names a field of the setting
+    as that dataset's form does. A field outside the dataset's schema has none."""
+    try:
+        from ckanext.scheming.helpers import scheming_dataset_schemas
+        schemas = scheming_dataset_schemas() or {}
+    except Exception:
+        return {}
+    return {dataset_type: {field.get("field_name"): field["label"]
+                           for field in (schemas.get(dataset_type) or {}).get("dataset_fields", []) if field.get("label")}
+            for dataset_type in types}
+
+
+def _scoped_datasets(user, types, fields=()):
+    """The datasets the migration looks at, with the values of ``fields`` (the setting's) under FIELD_VALUES."""
     all_datasets, org_ids = editable_scope(user)
     if not types or not (all_datasets or org_ids):
         return []
+    # The field names come from the setting: bound as parameters, never written into the SQL.
+    columns = "".join(", {0} AS cf{1}".format(registry_model.extra_text_bound("cfk%d" % index), index)
+                      for index in range(len(fields)))
     sql = (
-        "SELECT id, name, title, owner_org, private, maintainer, maintainer_email, author, "
-        "author_email, {contacts} AS contact_point_ids, {dcat_contact} AS contact FROM package "
+        "SELECT id, name, title, type, owner_org, private, maintainer, maintainer_email, author, "
+        "author_email, {contacts} AS contact_point_ids, {dcat_contact} AS contact{columns} FROM package "
         "WHERE state = 'active' AND type = ANY(:types) "
         "AND (:all_datasets OR owner_org = ANY(:org_ids)) "
         "ORDER BY lower(coalesce(nullif(title, ''), name)), name"
     ).format(contacts=registry_model.extra_text("contact_point_ids"),
-             dcat_contact=registry_model.extra_text(DCAT_CONTACT_FIELD))
+             dcat_contact=registry_model.extra_text(DCAT_CONTACT_FIELD), columns=columns)
     array = ARRAY(PG_TEXT)
     statement = text(sql).bindparams(bindparam("types", type_=array), bindparam("org_ids", type_=array))
-    return ckan_model.Session.execute(
-        statement, {"types": list(types), "all_datasets": bool(all_datasets),
-                    "org_ids": [str(item) for item in org_ids]},
-    ).fetchall()
+    params = {"types": list(types), "all_datasets": bool(all_datasets), "org_ids": [str(item) for item in org_ids]}
+    params.update({"cfk%d" % index: field for index, field in enumerate(fields)})
+    rows = []
+    for row in ckan_model.Session.execute(statement, params).fetchall():
+        values = dict(row._mapping)
+        found = {field: values.pop("cf%d" % index) for index, field in enumerate(fields)}
+        rows.append(SimpleNamespace(**values, **{FIELD_VALUES: found}))
+    return rows
 
 
 def latest_decisions(package_ids):
@@ -317,7 +393,9 @@ def survey(user, types=None):
     ``no_contact`` (datasets with neither).
     """
     types = migratable_types() if types is None else types
-    rows = _scoped_datasets(user, types)
+    sets = field_sets()
+    rows = _scoped_datasets(user, types, configured.field_names(sets))
+    labels = _field_labels(types) if sets else {}
     org_ids = {row.owner_org for row in rows if row.owner_org}
     org_titles = {}
     if org_ids:
@@ -327,7 +405,7 @@ def survey(user, types=None):
     counts = {"old": 0, "linked": 0, "skipped": 0, "remaining": 0, "no_contact": 0}
     pending, without_source = [], []
     for row in rows:
-        details = contact_source(row)
+        details = contact_source(row, sets)
         has_contact_points = bool(helpers._id_list(row.contact_point_ids))
         if details is None:
             if not has_contact_points:
@@ -339,8 +417,9 @@ def survey(user, types=None):
         details.update({
             "id": row.id, "name_slug": row.name, "title": row.title or row.name,
             "organization": org_titles.get(row.owner_org, ""), "private": bool(row.private),
-            "fingerprint": fingerprint(row), "values": _values_dict(source_values(row)),
+            "fingerprint": fingerprint(row, sets), "values": _values_dict(source_values(row, sets)),
             "contact_point_ids": helpers._id_list(row.contact_point_ids),
+            "source_label": labels.get(row.type, {}).get(details["source_field"]) if details["source_field"] else None,
         })
         if has_contact_points:
             counts["linked"] += 1
@@ -385,6 +464,9 @@ def survey(user, types=None):
         candidate["invalid_emails"] = sorted(candidate["invalid_emails"])
         candidate["matches"] = _matches(candidate, contact_points)
         candidate["also"] = [item for item in candidate["datasets"] if item["also"]]
+        # What a new contact point gets from the setting's fields when the whole group is linked (shown in the form).
+        candidate["phone"] = most_common_usable(candidate["datasets"], "phone")
+        candidate["url"] = most_common_usable(candidate["datasets"], "url")
     ordered = sorted(candidates.values(),
                      key=lambda c: (-len(c["datasets"]), c["suggested_name"].casefold(), c["key"]))
     return {"types": types, "counts": counts, "candidates": ordered, "skipped": skipped}
@@ -409,7 +491,7 @@ class MigrationError(Exception):
 
 
 def _values_dict(values):
-    """``source_values`` as a dict over ALL_SOURCE_FIELDS ("" for a missing dcat contact)."""
+    """``source_values`` as a dict over ALL_SOURCE_FIELDS ("" for a missing dcat contact or setting's fields)."""
     result = dict.fromkeys(ALL_SOURCE_FIELDS, "")
     result.update(zip(ALL_SOURCE_FIELDS, values))
     return result
@@ -418,8 +500,10 @@ def _values_dict(values):
 def _values_list(values):
     """The inverse of _values_dict: the list ``source_values`` gave."""
     listed = [values.get(field, "") for field in SOURCE_FIELDS]
-    if values.get(DCAT_CONTACT_FIELD):
-        listed.append(values[DCAT_CONTACT_FIELD])
+    if values.get(DCAT_CONTACT_FIELD) or values.get(FIELDS_SOURCE):
+        listed.append(values.get(DCAT_CONTACT_FIELD, ""))
+    if values.get(FIELDS_SOURCE):
+        listed.append(values[FIELDS_SOURCE])
     return listed
 
 
@@ -437,15 +521,44 @@ def _user_id(user):
     return user_obj.id if user_obj else None
 
 
-def _new_contact_point(name, email):
+def _usable(key, value):
+    """``value`` (a ``phone`` or ``url``) as a contact point would store it, or "" when it fails any of the contact
+    point's checks for that field (length included): a phone or web address that cannot be used is left out rather than
+    stopping the contact point."""
+    value = clean(value)
+    for check in validation.CONTACT_POINT_SCHEMA[key]:
+        if not value:
+            return ""
+        try:
+            value = check(value, {})
+        except (toolkit.Invalid, ValueError):
+            return ""
+    return value
+
+
+def most_common_usable(items, key):
+    """The most common usable ``key`` (``phone`` or ``url``) among ``items``, normalised, or "": values that fail
+    validation are not counted, so a valid number wins over two "n/a"."""
+    counts = Counter(_usable(key, item.get(key)) for item in items)
+    counts.pop("", None)
+    return counts.most_common(1)[0][0] if counts else ""   # equals keep their first order
+
+
+def _new_contact_point(name, email, phone="", url=""):
     """A validated, saved new contact point (raises MigrationError)."""
-    values = {"name": clean(name), "email": clean(email), "phone": "", "url": "",
-              "actor_id": None, "active": True}
+    values = {"name": clean(name), "email": clean(email), "phone": _usable("phone", phone),
+              "url": _usable("url", url), "actor_id": None, "active": True}
     if not values["name"]:
         raise MigrationError(toolkit._("Name or role is required."))
     item_id = str(uuid.uuid4())
     values["uri"] = toolkit.url_for("actor_registry.contactpoints_show", item_id=item_id, _external=True, locale="default")
     error = validation.contact_point_error(values)
+    if error and (values["phone"] or values["url"]):
+        # A phone or web address from the datasets that is still refused (too long, say): left out, as the form has no
+        # field to correct it in. The name and email the editor gave decide.
+        without = dict(values, phone="", url="")
+        if not validation.contact_point_error(without):
+            values, error = without, None
     if error:
         raise MigrationError(error)
     contact_point = registry_model.ContactPoint(id=item_id, **values)
@@ -490,7 +603,9 @@ def apply(user, action, dataset_ids, name="", email="", contact_point_id="", gro
     if action == "existing":
         contact_point = _active_contact_point(contact_point_id)
     else:
-        contact_point = _new_contact_point(name, email)
+        # The phone and web address from the setting's fields, the most common among the selected datasets.
+        contact_point = _new_contact_point(name, email, most_common_usable(selected, "phone"),
+                                           most_common_usable(selected, "url"))
         created = True
 
     linked, failures = [], []

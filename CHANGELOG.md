@@ -5,6 +5,40 @@ is based on Keep a Changelog, and the project follows Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-07
+
+### Added
+
+- **The migration reads contact details in fields of your own**: the setting
+  `ckanext.actor_registry.migrate.contact_fields` names them, as extras or fields of a Scheming schema, for example
+  `name:contact_point_name email:contact_point_email phone:contact_point_phone`. Several sets can be given, separated by
+  `;`, and the first with a name or an email on a dataset is used. They are read after ckanext-dcat's `contact` and before
+  Maintainer and Author; a new contact point also gets the most common valid phone and web address of the selected
+  datasets (shown in the form), and an address is shown next to the dataset. In the extension's DCAT profile they
+  follow the page: exported as a contact point while the page shows them, left out once a dataset has a contact point
+  or the migration is closed. `ckan actor-registry schema` keeps them as legacy fields (`--contact-fields`), a text
+  area as a text area. Empty by default, so nothing changes until it is set.
+
+### Changed
+
+- **The extension's DCAT profile builds every contact point from free text itself**, instead of ckanext-dcat's base
+  profile: ckanext-dcat's `contact`, the fields of `ckanext.actor_registry.migrate.contact_fields`, and one from the
+  first of `contact_*`, Maintainer and Author with a name or an email (its name and email together; ckanext-dcat took
+  the name and the email from different fields). Only fields the dataset page shows count, in the order the migration reads them,
+  and the same contact is exported once with every detail any of them has. A contact point from Maintainer or Author
+  is now a `vcard:Kind` (was `vcard:Organization`), like the registry's. ckanext-dcat's `dcat_` prefixed extras are no
+  longer exported beside registry contact points or once the migration is closed, and `dct:creator` has only the parts
+  of Author the page shows. A contact with only a URI is kept, as ckanext-dcat links it, and a hidden `dcat_` extra
+  never stands in for a shown schema field without a value.
+- **ckanext-dcat's contact gives way to registry contact points on the page too**, also without the legacy snippet of
+  `ckan actor-registry schema` (a plain field that happens to be called `contact` is left alone, on the page and by the
+  schema tool): the export already gave only the registry's contact points.
+
+### Fixed
+
+- **A web address that Python cannot parse** (such as `https://[example.org`) is refused as invalid instead of
+  raising an error, in the forms and in the migration.
+
 ## [0.8.1] - 2026-12-06
 
 ### Changed
@@ -458,8 +492,7 @@ breaking changes: translation keys changed with the UI text ("actor" is now "pub
   a `sv_SE` catalogue, and a localised example schema
   (`ckanext/actor_registry/examples/`);
 - `docs/INSTALLATION.md`, an install and compatibility guide for CKAN 2.11 and 2.12;
-- `docs/TRANSLATIONS.md`, a guide to the translation catalogues and how to change or add strings
-  (it replaces the internal `I18N_PLAN.md`);
+- `docs/TRANSLATIONS.md`, a guide to the translation catalogues and how to change or add strings;
 - `examples/ckan-2.12/`, a runnable Docker Compose example (CKAN 2.11 or 2.12, PostgreSQL,
   Solr, Redis, ckanext-scheming 3.1.0 and this extension) with a smoke test;
 - supported CKAN releases: 2.11.1 and later 2.11 patches, and 2.12. CI runs the full suite on
@@ -566,8 +599,7 @@ Published as source only (the initial standalone snapshot); no release or tag wa
 - documentation for installation, integration, security and contribution;
 - English source strings throughout templates, Python and JavaScript, with a
   compiled Swedish translation catalog using CKAN's own gettext-based
-  translation mechanism (`ITranslation`), the same one `ckanext-skelleftea`
-  uses.
+  translation mechanism (`ITranslation`).
 
 ### Known limitations
 
@@ -578,7 +610,8 @@ Published as source only (the initial standalone snapshot); no release or tag wa
   deliberately deprioritized rather than deferred -- see
   `docs/BACKLOG.md` and `CONTRIBUTING.md`.
 
-[Unreleased]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.6.0...v0.7.0

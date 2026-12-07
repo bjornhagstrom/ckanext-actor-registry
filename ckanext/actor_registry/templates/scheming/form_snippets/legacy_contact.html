@@ -9,7 +9,7 @@
   {%- if not (errors or {}).get(field.field_name) and h.actor_registry_legacy_notice_once('contact') -%}
     <div class="alert alert-info" data-legacy-contact-notice>{{ _('These are old contact details in free text. Choose or create a contact point instead; the free text is then hidden.') }}</div>
   {%- endif -%}
-  {%- snippet 'scheming/form_snippets/text.html', field=field, data=data, errors=errors -%}
+  {%- snippet 'scheming/form_snippets/' ~ (field.legacy_form_snippet or 'text.html'), field=field, data=data, errors=errors -%}
 {%- else -%}
   <input type="hidden" name="{{ field.field_name }}" value="{{ data.get(field.field_name) or '' }}" data-legacy-contact-hidden>
   {%- if h.actor_registry_is_sysadmin() and h.actor_registry_legacy_has_value(field, data) -%}

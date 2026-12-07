@@ -76,14 +76,14 @@ def _anonymous_page(app, dataset):
 
 
 def test_anonymous_view_shows_names_and_contact_details_never_uuids(app):
-    actor = _actor("Skellefteå kommun", url="https://www.example.org")
-    one = _contact("Kontaktcenter", email="kontakt@example.org", phone="+46 910 73 50 00")
+    actor = _actor("Example City", url="https://www.example.org")
+    one = _contact("Kontaktcenter", email="kontakt@example.org", phone="+46 123 45 67 89")
     two = _contact("Datafunktionen", url="https://example.org/data")
     dataset = _dataset(actor.id, [one.id, two.id])
 
     html = _anonymous_page(app, dataset)
 
-    assert "Skellefteå kommun" in html
+    assert "Example City" in html
     assert "Kontaktcenter" in html and "Datafunktionen" in html
     assert "kontakt@example.org" in html
     assert "tel:" in html
@@ -109,7 +109,7 @@ def test_merged_actor_is_shown_as_its_survivor(app):
 
 
 def test_inactive_references_are_shown_and_missing_ones_never_as_ids(app):
-    """Björn 2026-10-05: an inactive publisher or contact point is still what
+    """An inactive publisher or contact point is still what
     the dataset says until someone replaces it, so it is shown (and exported,
     see test_page_matches_export.py). A missing reference shows nothing,
     never a raw id."""
@@ -135,7 +135,7 @@ def test_inactive_references_are_shown_and_missing_ones_never_as_ids(app):
 
 
 def test_several_contact_points_are_visually_separated(app):
-    actor = _actor("Skellefteå kommun")
+    actor = _actor("Example City")
     contacts = [_contact(f"Kontakt {n}") for n in ("A", "B", "C")]
     dataset = _dataset(actor.id, [c.id for c in contacts])
 
@@ -151,11 +151,11 @@ def test_several_contact_points_are_visually_separated(app):
 
 def test_publisher_details_are_on_their_own_lines_without_parentheses(app):
     actor = _actor(
-        "Skellefteå kommun",
+        "Example City",
         actor_type="https://example.org/concepts/public-body",
         url="https://www.example.org",
         email="info@example.org",
-        description="Kommunen i norra Västerbotten.",
+        description="Kommunen vid kusten.",
     )
     dataset = _dataset(actor.id, [])
 
@@ -166,11 +166,11 @@ def test_publisher_details_are_on_their_own_lines_without_parentheses(app):
     block = BeautifulSoup(html, "html.parser").select_one("div.publisher")
     # Name first, then type, web address, email and description -- one per line.
     assert list(block.stripped_strings) == [
-        "Skellefteå kommun",
+        "Example City",
         "https://example.org/concepts/public-body",
         "https://www.example.org",
         "info@example.org",
-        "Kommunen i norra Västerbotten.",
+        "Kommunen vid kusten.",
     ]
     assert len(block.find_all("br")) == 4
     assert "(" not in block.get_text() and ")" not in block.get_text()

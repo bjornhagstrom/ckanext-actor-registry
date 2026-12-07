@@ -59,6 +59,11 @@ registry:
   schemas) becomes a contact point when a dataset has one, before Maintainer
   and Author, because ckanext-dcat exports it first. A second one is shown as
   "also mentioned".
+- **A catalogue's own contact fields**, when the setting
+  `ckanext.actor_registry.migrate.contact_fields` names them (extras or
+  fields of a Scheming schema, such as `contact_point_name` and
+  `contact_point_email`), come next: the first set with a name or an email.
+  A new contact point also gets their phone and web address.
 - **Maintainer** becomes a contact point.
 - **Author** becomes a contact point only when there is no maintainer. When both
   exist and differ, an editor decides whether the author is a contact point of

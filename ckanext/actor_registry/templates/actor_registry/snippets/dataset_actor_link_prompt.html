@@ -3,9 +3,7 @@
   missing a publisher and/or contact-point actor link -- lets an editor
   fix it right there, with the same picker/quick-create controls as the
   dataset edit form (compact=true here: no field-level/DCAT help text,
-  per Björn's request 2026-09-15 -- that belongs in the advanced edit
-  view, not this quick-fix prompt: "Det ska man ha koll på om man är
-  inne i denna avancerade vy.").
+  which belongs in the full edit form, not in this quick fix).
 #}
 {#- Follows the schema: a field that is not in the schema is never missing,
     and an empty publisher only counts when the schema requires one (without
@@ -15,7 +13,7 @@
 {% set contact_field = h.scheming_field_by_name(schema.dataset_fields, 'contact_point_ids') if schema else none %}
 {% set missing_publisher = publisher_field and h.scheming_field_required(publisher_field) and not pkg.publisher_actor_id %}
 {% set missing_contact = contact_field and not pkg.contact_point_ids %}
-{#- Only for someone who may edit the dataset and so fix it here; a visitor sees nothing (Björn 2026-11-25). -#}
+{#- Only for someone who may edit the dataset and so fix it here; a visitor sees nothing. -#}
 {% if (missing_publisher or missing_contact) and h.check_access('package_update', {'id': pkg.id}) %}
 <div class="alert alert-warning" data-dataset-actor-link-prompt>
   <strong><i class="fa fa-exclamation-triangle" aria-hidden="true"></i>

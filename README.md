@@ -177,11 +177,11 @@ datasets" below).
 **In the optional DCAT export** (ckanext-dcat with this extension's profile):
 a dataset without a publisher record is exported with its organization as
 `dct:publisher` (ckanext-dcat's own fallback), and with its registry contact
-points as `dcat:contactPoint`; without those, ckanext-dcat falls back to
-Maintainer and then Author. A dataset with registry contact points
-never exports Maintainer or Author as well, and the setting
-`ckanext.actor_registry.legacy_contact_fields = false` stops exporting them
-altogether (see [Installation](docs/INSTALLATION.md#ckans-own-contact-fields-in-the-dcat-export)).
+points as `dcat:contactPoint`; without those, the profile builds the contact points from the free text the page
+shows: ckanext-dcat's `contact`, the fields of `ckanext.actor_registry.migrate.contact_fields`, and one from the first
+of `contact_*`, Maintainer and Author with a name or an email. A dataset with registry contact points never exports
+free-text contacts as well, and the setting `ckanext.actor_registry.legacy_contact_fields = false` stops exporting
+Maintainer, Author, `contact_*` and the fields of that setting altogether (see [Installation](docs/INSTALLATION.md#ckans-own-contact-fields-in-the-dcat-export)).
 The stored values are never changed.
 
 ## What visitors see is what is exported
@@ -507,8 +507,9 @@ migration is closed they are hidden and not exported, but sent along with every
 save so that the values are never cleared. Everything else is copied as it is.
 Nothing from the source schema ships with this extension: the copy is made from
 the version installed where you run the command, so run it again after
-upgrading the source. With a CKAN configuration, `ckan actor-registry schema
-SOURCE -o FILE` does the same. Point `scheming.dataset_schemas` at the copy
+upgrading the source. If you set `ckanext.actor_registry.migrate.contact_fields`, give the same value with
+`--contact-fields` so that those fields become legacy fields too. With a CKAN configuration, `ckan actor-registry schema
+SOURCE -o FILE` does the same and reads that setting itself. Point `scheming.dataset_schemas` at the copy
 (`file:///srv/app/dataset_schema.yaml`), use the profile
 `actor_registry_euro_dcat_ap_3` if you have ckanext-dcat, migrate the old
 values on the migration page (*Contact points* > *Create contact points from the datasets*), and close the migration there when you are done.
@@ -618,6 +619,43 @@ form too, as on the page and in the export; their values stay stored. A
 skipped dataset comes back among the remaining ones when its old contact
 details change.
 
+**Contact details in fields of your own.** Some catalogues keep the contact
+in fields of their own, as extras or fields of a Scheming schema, such as
+`contact_point_name` and `contact_point_email` (the DCAT-AP names), or
+ckanext-dcat's older extras `contact_name` and `contact_email`. Name them in
+`ckanext.actor_registry.migrate.contact_fields` and the migration reads them
+too, after ckanext-dcat's `contact` and before Maintainer and Author:
+
+```ini
+ckanext.actor_registry.migrate.contact_fields =
+    name:contact_point_name email:contact_point_email phone:contact_point_phone address:contact_point_address ;
+    name:contact_name email:contact_email
+```
+
+A set is a list of `detail:field` pairs, and sets are separated by `;`; the
+first set with a name or an email on a dataset is used, so a catalogue
+harvested from several sources can name each source's fields. The details are
+`name`, `email`, `phone` and `url`, and `address`. A new contact point gets the
+name and email you give and the most common valid phone and web address of the
+selected datasets, which the form shows; the address is only shown next to the
+dataset, as the registry has no field for it. Every set needs a `name` or an
+`email`. CKAN's own dataset fields (such as `maintainer` or `url`) cannot be
+named, as they are not extras, and nor can `contact`, `contact_point_ids`,
+`publisher` and `publisher_actor_id`, which the extension and ckanext-dcat
+handle themselves; Maintainer, Author and ckanext-dcat's `contact` are read
+anyway. The
+default is empty: no other fields are read. A mistake in the setting stops CKAN
+at start with a message that says what is wrong. A change in the fields brings
+a skipped dataset back. In the export they follow the page: while the page
+shows them, the extension's DCAT profile (`actor_registry_euro_dcat_ap_3`)
+exports them as a contact point, and once a dataset has a contact point or the
+migration is closed it leaves them out, as it does the old fields. A profile of your own that reads these fields must follow the same
+rule itself, as the extension cannot change what another profile reads. To
+hide them on the page as well, give them the snippets below; `ckan
+actor-registry schema` does that for the fields in the setting, and keeps a
+text area (an address on several lines) as a text area while it can be edited
+(`legacy_form_snippet: textarea.html`).
+
 **Closing the migration.** When you are done, a sysadmin closes the migration
 on the same page. The old contact fields (Maintainer, Author and, in a schema
 made by `ckan actor-registry schema`, ckanext-dcat's free-text contact point)
@@ -642,7 +680,8 @@ hand, it looks like this:
   label: Maintainer
   form_snippet: legacy_contact.html
   display_snippet: legacy_contact.html
-# ... and the same for maintainer_email, author and author_email
+# ... and the same for maintainer_email, author and author_email, and for the fields of
+# ckanext.actor_registry.migrate.contact_fields
 ```
 
 A schema without these fields has nothing to hide. A theme that overrides

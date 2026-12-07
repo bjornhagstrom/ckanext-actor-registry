@@ -10,7 +10,8 @@ source has ckanext-dcat's free-text ``publisher``, the registry's
 stay in the copy as legacy fields: ckanext-dcat's repeating field ``contact``
 with ``legacy_dcat_contact.html``, ckanext-dcat's ``publisher`` with
 ``legacy_dcat_publisher.html``, CKAN's Author, Maintainer and their emails
-with ``legacy_contact.html``. In the form they are shown, with a request to move
+with ``legacy_contact.html``, and so are the fields named in
+``ckanext.actor_registry.migrate.contact_fields`` (``--contact-fields``). In the form they are shown, with a request to move
 them to the registry, only while the migration is open, the registry field is
 empty and the old field holds something; otherwise hidden (a sysadmin can read
 them under a fold) but kept, because CKAN removes a stored value that a save does
@@ -33,6 +34,8 @@ import urllib.parse
 import urllib.request
 
 import yaml
+
+from ckanext.actor_registry import contact_fields as configured
 
 CONTACT_FIELD = "contact"
 REGISTRY_FIELD = "contact_point_ids"
@@ -112,12 +115,14 @@ CKAN_LEGACY_SNIPPET = "legacy_contact.html"
 CKAN_DISPLAY_KEYS = ("display_email_name_field",)
 
 
-def with_registry_contact_points(schema, with_publisher=False):
+def with_registry_contact_points(schema, with_publisher=False, contact_fields=()):
     """``(new_schema, note)``: a copy of ``schema`` with the registry's contact
     points where the free-text contact fields were; those are kept as legacy
-    fields (see the module docstring). The registry field goes right before
-    ckanext-dcat's ``contact``; without it after CKAN's own contact fields,
-    or last."""
+    fields (see the module docstring), as are the fields named in
+    ``contact_fields`` (the setting's). The registry field goes right before
+    ckanext-dcat's ``contact``; without it after the last of CKAN's own
+    contact fields and ``contact_fields``, or last."""
+    ckan_fields = CKAN_CONTACT_FIELDS + tuple(name for name in contact_fields if name not in CKAN_CONTACT_FIELDS)
     fields = schema["dataset_fields"]
     names = [field.get("field_name") for field in fields]
     if REGISTRY_FIELD in names:
@@ -126,13 +131,20 @@ def with_registry_contact_points(schema, with_publisher=False):
     fields = schema["dataset_fields"]
     legacy_names = []
     for field in fields:
-        if field.get("field_name") in CKAN_CONTACT_FIELDS:
+        if field.get("field_name") in ckan_fields:
+            original_form = field.get("form_snippet")
             field["form_snippet"] = field["display_snippet"] = CKAN_LEGACY_SNIPPET
             field.pop("required", None)  # hidden once the migration is closed: nothing to fill in
             for key in CKAN_DISPLAY_KEYS:
                 field.pop(key, None)
+            if original_form not in (None, "text.html", CKAN_LEGACY_SNIPPET):
+                # Shown to edit in its own kind of field, so that a text area (an address on several lines) keeps its
+                # line breaks when the form is saved.
+                field["legacy_form_snippet"] = original_form
             legacy_names.append(field["field_name"])
-    if CONTACT_FIELD in names:
+    # ckanext-dcat's contact is a repeating field; a plain field that happens to be called contact is left as it is.
+    dcat_contact = CONTACT_FIELD in names and fields[names.index(CONTACT_FIELD)].get("repeating_subfields")
+    if dcat_contact:
         position = names.index(CONTACT_FIELD)
         legacy = fields[position]
         legacy["form_snippet"] = legacy["display_snippet"] = LEGACY_SNIPPET
@@ -141,7 +153,7 @@ def with_registry_contact_points(schema, with_publisher=False):
         legacy.pop("required", None)
         legacy_names.insert(0, CONTACT_FIELD)
     else:
-        after = [index for index, name in enumerate(names) if name in CKAN_CONTACT_FIELDS]
+        after = [index for index, name in enumerate(names) if name in ckan_fields]
         position = after[-1] + 1 if after else len(fields)
     fields.insert(position, registry_field())
     added = [REGISTRY_FIELD]
@@ -191,9 +203,19 @@ def render(schema, source):
     return header + yaml.safe_dump(schema, sort_keys=False, allow_unicode=True, width=1000)
 
 
-def convert(source, with_publisher=False):
-    """``(text, note)`` for ``source``; raises SchemaToolError."""
-    schema, note = with_registry_contact_points(read_schema(source), with_publisher=with_publisher)
+def contact_field_names(value):
+    """The field names of a ``contact_fields`` setting; raises SchemaToolError."""
+    try:
+        return configured.field_names(configured.parse(value))
+    except configured.ContactFieldsError as error:
+        raise SchemaToolError(str(error))
+
+
+def convert(source, with_publisher=False, contact_fields=""):
+    """``(text, note)`` for ``source``; ``contact_fields`` is the value of the setting
+    ckanext.actor_registry.migrate.contact_fields. Raises SchemaToolError."""
+    schema, note = with_registry_contact_points(read_schema(source), with_publisher=with_publisher,
+                                                contact_fields=contact_field_names(contact_fields))
     return render(schema, source), note
 
 
@@ -203,9 +225,12 @@ def main(argv=None):
     parser.add_argument("-o", "--output", help="file to write (default: standard output)")
     parser.add_argument("--with-publisher", action="store_true",
                         help="also add the registry's publisher where the source has no ckanext-dcat publisher")
+    parser.add_argument("--contact-fields", default="",
+                        help="the value of ckanext.actor_registry.migrate.contact_fields: its fields are kept as "
+                             "legacy fields too")
     args = parser.parse_args(argv)
     try:
-        text, note = convert(args.source, with_publisher=args.with_publisher)
+        text, note = convert(args.source, with_publisher=args.with_publisher, contact_fields=args.contact_fields)
     except SchemaToolError as error:
         print(str(error), file=sys.stderr)
         return 1

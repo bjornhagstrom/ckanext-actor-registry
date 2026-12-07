@@ -143,7 +143,7 @@ def test_email_is_checked_by_ckans_own_validator(bad):
     assert validation.normalise_email(bad)[1]
 
 
-@pytest.mark.parametrize("good", ["info@skelleftea.se", "first.last+tag@example.org", " INFO@Example.ORG "])
+@pytest.mark.parametrize("good", ["info@example.se", "first.last+tag@example.org", " INFO@Example.ORG "])
 def test_ordinary_emails_are_still_accepted_and_lowercased(good):
     value, error = validation.normalise_email(good)
     assert error is None and value == good.strip().lower()

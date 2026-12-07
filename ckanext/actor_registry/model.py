@@ -45,6 +45,21 @@ def extra_text(key):
     )
 
 
+def extra_text_bound(param):
+    """SQL for a package's extra named by the bound parameter ``param`` as text (NULL when absent).
+
+    For keys from the site's settings (ckanext.actor_registry.migrate.contact_fields): the key is a parameter,
+    never part of the SQL. ``param`` is the caller's own parameter name. Meant to be used inside a query ``FROM package``.
+    """
+    assert param.isidentifier(), param
+    if _extras_in_package_column():
+        return "(extras ->> :%s)" % param
+    return (
+        "(SELECT pe.value FROM package_extra pe "
+        "WHERE pe.package_id = package.id AND pe.key = :%s AND pe.state = 'active')" % param
+    )
+
+
 def contact_ids_jsonb():
     """SQL for a package's ``contact_point_ids`` as a jsonb array, never failing.
 
@@ -618,7 +633,7 @@ def datasets_without_actor_link():
     """Ids of active datasets with NEITHER a publisher NOR a contact-point link.
 
     A dataset only qualifies when it is missing *both* actor-managed
-    fields (Björn's confirmed definition, 2026-09-15): no
+    fields: no
     ``publisher_actor_id`` at all (missing key or blank string) AND no
     non-empty ``contact_point_ids`` (missing key, blank string, or an
     empty JSON list -- see ``datasets_for_actor`` above for why that

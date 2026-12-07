@@ -49,11 +49,8 @@ def _csrf_token(response):
 
 
 def test_registry_index_rejects_anonymous_but_allows_normal_users(app):
-    # 2026-09-16, Björns beslut: registret är nu öppet för alla inloggade
-    # redaktörer, inte bara sysadmins -- bara anonyma besökare ska nekas.
-    # (Tidigare, före detta beslut, nekades även en helt vanlig inloggad
-    # användare här; se git-historiken om det beteendet någonsin behövs
-    # igen.)
+    # The registry is open to every logged-in editor, not only sysadmins;
+    # only anonymous visitors are refused.
     assert app.get("/actors").status_code == 403
 
     user = factories.UserWithToken()
@@ -232,7 +229,7 @@ def test_contact_quick_create_returns_selectable_record(app):
             "_csrf_token": _csrf_token(form),
             "name": "Datakontakt",
             "email": "data@example.org",
-            "phone": "+46 910 12 34 56",
+            "phone": "+46 123 12 34 56",
         },
         headers=headers,
     )

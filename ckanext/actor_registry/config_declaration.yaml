@@ -15,8 +15,23 @@ groups:
         default: true
         description: |
           Whether the catalogue still uses CKAN's own free-text contact fields
-          (Author, Author email, Maintainer, Maintainer email, and
-          ckanext-dcat's contact_* extras). When true, the DCAT export uses
+          (Author, Author email, Maintainer, Maintainer email, ckanext-dcat's
+          contact_* extras, and the fields of
+          ckanext.actor_registry.migrate.contact_fields). When true, the DCAT export uses
           them for datasets without registry contact points. When false, they
           are never exported. Datasets with registry contact points never
           export them. The stored values are not changed either way.
+      - key: ckanext.actor_registry.migrate.contact_fields
+        default: ""
+        description: |
+          Other fields that hold a dataset's contact details, for "Migrate to
+          Actor Registry": sets of detail:field pairs, separated by ";", for
+          example "name:contact_point_name email:contact_point_email
+          phone:contact_point_phone ; name:contact_name email:contact_email".
+          The details are name, email, phone, url (copied to a new contact
+          point) and address (only shown). The first set with a name or an
+          email on a dataset is used, after ckanext-dcat's contact and before
+          Maintainer and Author. The fields may be extras or fields of a
+          Scheming schema. In the extension's DCAT profile they are exported
+          as a contact point while the dataset page shows them, like
+          Maintainer and Author. Empty: no other fields are read.

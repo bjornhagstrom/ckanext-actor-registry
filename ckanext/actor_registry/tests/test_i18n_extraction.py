@@ -84,7 +84,7 @@ def test_pybabel_extraction_finds_every_translatable_string(tmp_path):
 
 # The languages this project maintains itself, and so keeps complete. A
 # contributed language may be partial: a missing string shows in English
-# until someone translates it (Björn 2026-10-01).
+# until someone translates it.
 MAINTAINED_LANGUAGES = ("sv", "sv_SE")
 
 

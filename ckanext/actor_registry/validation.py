@@ -90,12 +90,20 @@ def valid_email(value, context):
     return value
 
 
+def _parse(value):
+    """``urlparse(value)``, or None for a value it refuses (``https://[example.org`` raises ValueError)."""
+    try:
+        return urlparse(value)
+    except ValueError:
+        return None
+
+
 def valid_url(value, context):
     value = (value or "").strip()
     if not value:
         return ""
-    parsed = urlparse(value)
-    if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc or " " in value:
+    parsed = _parse(value)
+    if parsed is None or parsed.scheme.lower() not in ("http", "https") or not parsed.netloc or " " in value:
         raise toolkit.Invalid(toolkit._("Enter a full web address starting with http:// or https://."))
     return value
 
@@ -105,9 +113,9 @@ def valid_uri(value, context):
     value = (value or "").strip()
     if not value:
         return ""
-    parsed = urlparse(value)
-    scheme = parsed.scheme.lower()
-    ok = scheme in URI_SCHEMES and " " not in value and (
+    parsed = _parse(value)
+    scheme = parsed.scheme.lower() if parsed else ""
+    ok = parsed is not None and scheme in URI_SCHEMES and " " not in value and (
         bool(parsed.netloc) if scheme in ("http", "https") else bool(parsed.path)
     )
     if not ok:

@@ -17,7 +17,7 @@ pytestmark = [
 ]
 
 SCHEME = "SE:ORGNR"
-IDENTIFIER = "212000-2643"
+IDENTIFIER = "123456-7890"
 
 
 def _headers(user_with_token):
@@ -71,7 +71,7 @@ def test_database_allows_same_identifier_in_other_scheme_retired_and_blank():
 
 
 def test_quick_create_duplicate_names_existing_actor_in_localised_error(app):
-    _actor("Skellefteå kommun", identifier=IDENTIFIER, identifier_scheme=SCHEME)
+    _actor("Example City", identifier=IDENTIFIER, identifier_scheme=SCHEME)
     headers = _headers(factories.SysadminWithToken())
 
     response = _quick_create(app, headers, identifier=IDENTIFIER, identifier_scheme=SCHEME)
@@ -79,12 +79,12 @@ def test_quick_create_duplicate_names_existing_actor_in_localised_error(app):
     assert response.status_code == 409
     assert response.json["success"] is False
     error = response.json["error"]
-    assert IDENTIFIER in error and SCHEME in error and "Skellefteå kommun" in error
+    assert IDENTIFIER in error and SCHEME in error and "Example City" in error
     assert "Load failed" not in error
 
 
 def test_quick_create_same_identifier_in_other_scheme_is_allowed(app):
-    _actor("Skellefteå kommun", identifier=IDENTIFIER, identifier_scheme=SCHEME)
+    _actor("Example City", identifier=IDENTIFIER, identifier_scheme=SCHEME)
     headers = _headers(factories.SysadminWithToken())
 
     response = _quick_create(app, headers, identifier=IDENTIFIER, identifier_scheme="ORCID")
@@ -121,7 +121,7 @@ def test_quick_create_ignores_retired_actor_with_same_identifier(app):
 
 
 def test_quick_edit_conflict_reports_existing_actor_but_own_pair_is_fine(app):
-    _actor("Skellefteå kommun", identifier=IDENTIFIER, identifier_scheme=SCHEME)
+    _actor("Example City", identifier=IDENTIFIER, identifier_scheme=SCHEME)
     other = _actor("Annan")
     headers = _headers(factories.SysadminWithToken())
 
@@ -131,7 +131,7 @@ def test_quick_edit_conflict_reports_existing_actor_but_own_pair_is_fine(app):
         headers=headers,
     )
     assert conflict.status_code == 409
-    assert "Skellefteå kommun" in conflict.json["error"]
+    assert "Example City" in conflict.json["error"]
 
     ok = app.post(
         f"/actors/{other.id}/quick-edit",
@@ -152,7 +152,7 @@ def test_quick_edit_conflict_reports_existing_actor_but_own_pair_is_fine(app):
 
 
 def test_full_form_create_shows_conflict_and_does_not_save(app):
-    _actor("Skellefteå kommun", identifier=IDENTIFIER, identifier_scheme=SCHEME)
+    _actor("Example City", identifier=IDENTIFIER, identifier_scheme=SCHEME)
     headers = _headers(factories.SysadminWithToken())
     form = app.get("/actors/new", headers=headers)
 
@@ -169,13 +169,13 @@ def test_full_form_create_shows_conflict_and_does_not_save(app):
     )
 
     assert response.status_code == 200
-    assert "Skellefteå kommun" in response.get_data(as_text=True)
+    assert "Example City" in response.get_data(as_text=True)
     names = [a.name for a in model.all_actors()]
     assert "Dubblett" not in names
 
 
 def test_full_form_edit_shows_conflict_and_does_not_save(app):
-    _actor("Skellefteå kommun", identifier=IDENTIFIER, identifier_scheme=SCHEME)
+    _actor("Example City", identifier=IDENTIFIER, identifier_scheme=SCHEME)
     other = _actor("Annan")
     headers = _headers(factories.SysadminWithToken())
     form = app.get(f"/actors/{other.id}/edit", headers=headers)
@@ -193,7 +193,7 @@ def test_full_form_edit_shows_conflict_and_does_not_save(app):
     )
 
     assert response.status_code == 200
-    assert "Skellefteå kommun" in response.get_data(as_text=True)
+    assert "Example City" in response.get_data(as_text=True)
     ckan_model.Session.expire_all()
     assert not model.get_actor(other.id).identifier
 

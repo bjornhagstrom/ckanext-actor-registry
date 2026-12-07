@@ -1300,6 +1300,15 @@ msgstr "från Kontaktpunkt (fritext)"
 msgid "from Maintainer"
 msgstr "från Förvaltare"
 
+#: ckanext/actor_registry/templates/actor_registry/migrate.html:12
+#, python-format
+msgid "from %(field)s"
+msgstr "från %(field)s"
+
+#: ckanext/actor_registry/templates/actor_registry/migrate.html:147
+msgid "It also gets the most common phone and web address of the datasets you link. For all the datasets in the group, that is:"
+msgstr "Den får också det vanligaste telefonnumret och den vanligaste webbadressen bland de datamängder du länkar. För alla datamängder i gruppen blir det:"
+
 #: ckanext/actor_registry/templates/actor_registry/migrate.html:11
 msgid "from Author"
 msgstr "från Författare"

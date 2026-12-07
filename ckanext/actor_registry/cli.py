@@ -14,16 +14,23 @@ def actor_registry():
               help="File to write (default: standard output).")
 @click.option("--with-publisher", is_flag=True,
               help="Also add the registry's publisher (publisher_actor_id) where the source has no ckanext-dcat publisher.")
-def schema(source, output, with_publisher):
+@click.option("--contact-fields", default=None,
+              help="Fields to keep as legacy fields too, in the form of ckanext.actor_registry.migrate.contact_fields "
+                   "(default: that setting).")
+def schema(source, output, with_publisher, contact_fields):
     """Read the Scheming dataset schema SOURCE (module:path, file or URL) and write
     a copy with the registry's contact points (contact_point_ids). The free-text
     contact fields (ckanext-dcat's contact, CKAN's Author and Maintainer) are
     kept as legacy fields, hidden but saved once the migration is closed. Where
     the source has ckanext-dcat's publisher, the registry's publisher
     (publisher_actor_id) goes before it; --with-publisher adds it to a schema
-    without one too."""
+    without one too. The fields of ckanext.actor_registry.migrate.contact_fields
+    are kept as legacy fields as well."""
+    if contact_fields is None:
+        from ckan.plugins import toolkit
+        contact_fields = toolkit.config.get(schema_tool.configured.OPTION, "")
     try:
-        text, note = schema_tool.convert(source, with_publisher=with_publisher)
+        text, note = schema_tool.convert(source, with_publisher=with_publisher, contact_fields=contact_fields)
     except schema_tool.SchemaToolError as error:
         raise click.ClickException(str(error))
     if output:

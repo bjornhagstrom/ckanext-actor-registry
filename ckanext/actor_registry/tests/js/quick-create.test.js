@@ -61,9 +61,9 @@ assert.equal(typeof jqueryHandler, 'function');
 select.selectedOptions = [{
   textContent: 'Testkontakt',
   dataset: {
-    email: 'test@skelleftea.se',
-    phone: '+46 910 12 34 56',
-    url: 'https://www.skelleftea.se/'
+    email: 'test@example.org',
+    phone: '+46 123 12 34 56',
+    url: 'https://www.example.org/'
   }
 }];
 jqueryHandler();

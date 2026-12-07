@@ -19,10 +19,13 @@
   {%- set legacy_snippets = ['legacy_contact.html', 'legacy_dcat_contact.html', 'legacy_dcat_publisher.html'] -%}
   {#- The registry's own fields: no empty row "Publisher" or "Contact points" above the old details, or alone. -#}
   {%- set registry_snippets = ['actor.html', 'contactpoints.html'] -%}
+  {#- ckanext-dcat's contact (its repeating field), also without the legacy snippet, gives way to registry contact points,
+      as in the export. A plain field that happens to be called contact is left alone. -#}
   {%- for field in schema.dataset_fields -%}
     {%- if field.field_name not in exclude_fields
         and field.display_snippet is not none
         and not (field.display_snippet in legacy_snippets and not h.actor_registry_legacy_shown_on_page(field, pkg_dict))
+        and not (field.field_name == 'contact' and field.repeating_subfields and h.actor_registry_has_contact_points(pkg_dict))
         and not (field.display_snippet in registry_snippets and not h.actor_registry_legacy_has_value(field, pkg_dict)) -%}
       <tr{% if field.display_snippet in legacy_snippets %} data-legacy-contact-row{% endif %}>
         <th scope="row" class="dataset-label">{{

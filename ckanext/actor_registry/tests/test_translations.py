@@ -202,7 +202,7 @@ def test_a_variant_of_the_default_language_needs_no_translation_and_a_variant_fa
     assert language.candidates("pt_BR") == ["pt_BR", "pt"] and language.candidates("en") == ["en"]
 
 
-@pytest.mark.parametrize("translations", [{"en": "City of Malmö"}, {"en": None}, {"x" * 21: {"name": "Long"}},
+@pytest.mark.parametrize("translations", [{"en": "Example City"}, {"en": None}, {"x" * 21: {"name": "Long"}},
                                           {"en": {"name": 5}}])
 def test_the_merge_refuses_translations_in_the_wrong_shape(translations):
     keep, merge = _actor("City Board"), _actor("Town Board")
