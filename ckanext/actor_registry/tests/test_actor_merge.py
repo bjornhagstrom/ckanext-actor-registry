@@ -188,6 +188,26 @@ def test_merge_page_renders_comparison_for_sysadmin(app):
     assert "Beta nämnd" in response.body
 
 
+def test_merge_page_lets_the_field_values_follow_the_publisher_kept(app):
+    # actor-merge-fields.js moves each field to the publisher kept; it finds the page's parts by these marks, and a
+    # value the kept publisher lacks is marked so the other's is taken instead (the server's own default).
+    a = _actor("Alfa nämnd")
+    b = _actor("Beta nämnd", email="beta@example.org")
+    sysadmin = factories.SysadminWithToken()
+
+    response = app.get(f"/actors/merge?ids={a.id},{b.id}", headers=_auth_headers(sysadmin))
+
+    page = BeautifulSoup(response.body, "html.parser")
+    assert page.find("form", attrs={"data-actor-merge-form": True}) is not None
+    assert [r["data-merge-keep"] for r in page.select("input[name=keep_id]")] == ["a", "b"]
+    assert page.find("input", id="field-name-a")["data-merge-field"] == "name"
+    assert not page.find("input", id="field-name-a").has_attr("data-merge-empty")
+    assert page.find("input", id="field-email-a").has_attr("data-merge-empty")
+    assert not page.find("input", id="field-email-b").has_attr("data-merge-empty")
+    assert page.find("input", attrs={"name": "override_email"})["data-merge-override"] == "email"
+    assert "actor-merge-fields" in response.body
+
+
 def test_merge_submit_performs_merge_and_redirects_to_kept_actor(app):
     a = _actor("Alfa nämnd")
     b = _actor("Beta nämnd", email="beta@example.org")

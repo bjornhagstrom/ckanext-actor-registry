@@ -85,7 +85,7 @@ used. An AI-assisted review of the 0.2.0 release raised these (see
 
 - A finer permission model: the registry (view, create, edit, quick-create) is available to all
   logged-in editors; merging and permanent deletion stay sysadmin-only.
-- Automated tests on more than one CKAN release: the suite runs on CKAN 2.11.1, the newest 2.11
+- Automated tests on more than one CKAN release: the suite runs on the newest CKAN 2.10, 2.11.1, the newest 2.11
   patch and 2.12 (see [TESTING.md](../TESTING.md)).
 - The datasets-missing-something worklist, including the choice between missing both, only the
   publisher, only the contact point, or either.

@@ -31,11 +31,16 @@
       var save = root.querySelector('[data-actors-save]');
       var form = root.querySelector('[data-actors-form]');
       var error = root.querySelector('[data-actors-error]');
+      var editNote = root.querySelector('[data-actors-edit-note]');
+      // "Preselected from the publisher you used last": true only while that publisher is still the choice.
+      var preselectedHelp = root.querySelector('[data-publisher-preselected-help]');
+      var preselected = root.dataset.preselectedValue || '';
       if (!select || !preview) return;
 
       function render() {
         preview.replaceChildren();
         var option = select.options[select.selectedIndex];
+        if (preselectedHelp && (option ? option.value : '') !== preselected) preselectedHelp.hidden = true;
         if (!option || !option.value) return;
         var card = document.createElement('div');
         card.className = 'alert alert-light border mb-2';
@@ -110,6 +115,8 @@
       function resetToCreateMode() {
         delete panel.dataset.editingId;
         if (panelTitle) panelTitle.textContent = i18n.createTitle;
+        // "Editing here updates the publisher everywhere it is used" is about editing, not about a new one.
+        if (editNote) editNote.hidden = true;
         save.textContent = i18n.saveCreate;
         // A select goes back to its first choice (Organization; No link): a blank value would leave it empty,
         // and the save would then fail on a field that does not look required (browser test 2026-11-25).
@@ -123,6 +130,7 @@
         error.hidden = true;
         panel.dataset.editingId = option.value;
         if (panelTitle) panelTitle.textContent = i18n.editTitle;
+        if (editNote) editNote.hidden = false;
         save.textContent = i18n.saveEdit;
         // The default name, not the text shown: that is the name in the page's language, and saving it would
         // replace the default name with a translation (0.7.0).
@@ -169,8 +177,11 @@
         var payload = new FormData();
         form.querySelectorAll('[data-field]').forEach(function (field) { payload.append(field.dataset.field, field.value); });
         appendTranslations(payload);
-        var csrf = form.querySelector('input[name="_csrf_token"]');
-        if (csrf) payload.append('_csrf_token', csrf.value);
+        // The token field's name is the site's (WTF_CSRF_FIELD_NAME), as CKAN's own modules read it.
+        var csrfMeta = document.querySelector('meta[name="csrf_field_name"]');
+        var csrfField = (csrfMeta && csrfMeta.getAttribute('content')) || '_csrf_token';
+        var csrf = form.querySelector('input[name="' + csrfField + '"]');
+        if (csrf) payload.append(csrfField, csrf.value);
         var editingId = panel.dataset.editingId || '';
         var endpoint = editingId
           ? root.dataset.editEndpointTemplate.replace('__ID__', encodeURIComponent(editingId))
@@ -212,6 +223,13 @@
             option.dataset.url = actor.url || '';
             option.dataset.description = actor.display_description || actor.description || '';
             select.appendChild(option);
+          }
+          // The other lists of publishers on the page (the contact point panel's "Belongs to organization",
+          // quick-create.js) take the new or renamed publisher at once, without a reload.
+          if (typeof CustomEvent === 'function') {
+            document.dispatchEvent(new CustomEvent('actor-registry:publisher-saved', {detail: {
+              id: actor.id || editingId, name: actor.display_name || actor.name || '', created: !editingId
+            }}));
           }
           if (window.jQuery) window.jQuery(select).trigger('change');
           else select.dispatchEvent(new Event('change', {bubbles: true}));

@@ -29,7 +29,7 @@ See [docs/TRANSLATIONS.md](docs/TRANSLATIONS.md).
 1. Discuss substantial behavior or data-model changes in an issue first.
 2. Keep each pull request focused.
 3. Add or update tests when changing behavior. [TESTING.md](TESTING.md) shows how to run the
-   suite; continuous integration runs it on CKAN 2.11.1, the newest 2.11 patch and 2.12.
+   suite; continuous integration runs it on the newest CKAN 2.10, 2.11.1, the newest 2.11 patch and 2.12.
 4. Update the README and changelog when user-visible behavior changes.
 5. Internationalize all new user-visible strings: wrap them in `_(...)`
    with English source text (`from ckan.common import _` in Python,
@@ -62,7 +62,7 @@ it.
 - screenshots and a short walkthrough for the README.
 
 The automated model, authorization, form, validation and RDF serialization tests, and
-compatibility testing on CKAN 2.11.1+ and 2.12, are in place.
+compatibility testing on CKAN 2.10, 2.11.1+ and 2.12, are in place.
 
 A full `ckan.logic.action` CRUD API for registry management (create/read/
 update/delete actors and contact points programmatically) was considered and

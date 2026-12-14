@@ -146,15 +146,20 @@ def test_a_page_after_the_last_goes_to_the_last(app, org):
     assert response.headers["Location"].endswith("/actor-registry/todo?missing=publisher&page=1#todo-list")
 
 
-def test_private_datasets_stay_hidden_in_every_mode(app, org):
+def test_a_user_who_may_edit_none_sees_none_in_every_mode(app, org):
+    # To do lists only what the user may edit (2026-12-14): a member who may only read the organisation's datasets,
+    # private ones too, and an outsider see none of them, as the number in the menu counts none.
     _dataset(org, "Publik utan allt")
     _dataset(org, "Hemlig utan allt", private=True)
-    outsider = {"Authorization": factories.UserWithToken()["token"]}
-
-    for missing in ("both", "publisher", "contact_point", "either"):
-        html = app.get(f"/actor-registry/todo?missing={missing}", headers=outsider).get_data(as_text=True)
-        assert "Publik utan allt" in html and "Hemlig utan allt" not in html, missing
-        assert "data-assign-links" not in html  # may edit none of them: nothing to set
+    member = factories.UserWithToken()
+    helpers.call_action("organization_member_create", context={"user": factories.Sysadmin()["name"]},
+                        id=org["id"], username=member["name"], role="member")
+    for user in (factories.UserWithToken(), member):
+        for missing in ("both", "publisher", "contact_point", "either"):
+            html = app.get(f"/actor-registry/todo?missing={missing}",
+                           headers={"Authorization": user["token"]}).get_data(as_text=True)
+            assert "Publik utan allt" not in html and "Hemlig utan allt" not in html, missing
+            assert "data-assign-links" not in html and "(0)" in html
 
 
 def test_the_empty_state_says_so(app, org):

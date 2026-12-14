@@ -8,15 +8,16 @@
   <strong>{{ actor_a.display_name }}</strong>: {% trans count=linked_a.publisher|length %}Publisher for {{ count }} dataset{% pluralize %}Publisher for {{ count }} datasets{% endtrans %}<br>
   <strong>{{ actor_b.display_name }}</strong>: {% trans count=linked_b.publisher|length %}Publisher for {{ count }} dataset{% pluralize %}Publisher for {{ count }} datasets{% endtrans %}
 </div>
-<form method="post" class="dataset-form">
+{% asset 'actor_registry/actor-merge-fields' %}
+<form method="post" class="dataset-form" data-actor-merge-form>
 {{ h.csrf_input() }}
 <input type="hidden" name="actor_a_id" value="{{ actor_a.id }}">
 <input type="hidden" name="actor_b_id" value="{{ actor_b.id }}">
 
 <div class="form-group">
   <label class="form-label">{{ _('Which publisher should remain?') }} *</label>
-  <div class="form-check"><input class="form-check-input" type="radio" name="keep_id" id="keep-a" value="{{ actor_a.id }}" checked><label class="form-check-label radio" for="keep-a">{{ actor_a.display_name }}</label></div>
-  <div class="form-check"><input class="form-check-input" type="radio" name="keep_id" id="keep-b" value="{{ actor_b.id }}"><label class="form-check-label radio" for="keep-b">{{ actor_b.display_name }}</label></div>
+  <div class="form-check"><input class="form-check-input" type="radio" name="keep_id" id="keep-a" value="{{ actor_a.id }}" data-merge-keep="a" checked><label class="form-check-label radio" for="keep-a">{{ actor_a.display_name }}</label></div>
+  <div class="form-check"><input class="form-check-input" type="radio" name="keep_id" id="keep-b" value="{{ actor_b.id }}" data-merge-keep="b"><label class="form-check-label radio" for="keep-b">{{ actor_b.display_name }}</label></div>
   <p class="help-block">{{ _('The remaining record keeps its id and persistent URI unchanged.') }} {{ actor_a.display_name }}: <code>{{ actor_a.uri }}</code>. {{ actor_b.display_name }}: <code>{{ actor_b.uri }}</code>.</p>
 </div>
 
@@ -30,9 +31,9 @@
 {% set default_side = 'b' if (not value_a and value_b) else 'a' %}
 <tr>
 <td>{{ field_labels[field_name] }}</td>
-<td><div class="form-check"><input class="form-check-input" type="radio" name="field_{{ field_name }}" id="field-{{ field_name }}-a" value="a" {% if default_side == 'a' %}checked{% endif %}><label class="form-check-label radio" for="field-{{ field_name }}-a">{{ (kinds.get(value_a, value_a) if field_name == 'actor_kind' else value_a) or _('(empty)') }}</label></div></td>
-<td><div class="form-check"><input class="form-check-input" type="radio" name="field_{{ field_name }}" id="field-{{ field_name }}-b" value="b" {% if default_side == 'b' %}checked{% endif %}><label class="form-check-label radio" for="field-{{ field_name }}-b">{{ (kinds.get(value_b, value_b) if field_name == 'actor_kind' else value_b) or _('(empty)') }}</label></div></td>
-<td><input class="form-control form-control-sm" type="text" name="override_{{ field_name }}" placeholder="{{ _('Type to override the choice on the left') }}"></td>
+<td><div class="form-check"><input class="form-check-input" type="radio" name="field_{{ field_name }}" id="field-{{ field_name }}-a" value="a" data-merge-field="{{ field_name }}"{% if not value_a %} data-merge-empty{% endif %} {% if default_side == 'a' %}checked{% endif %}><label class="form-check-label radio" for="field-{{ field_name }}-a">{{ (kinds.get(value_a, value_a) if field_name == 'actor_kind' else value_a) or _('(empty)') }}</label></div></td>
+<td><div class="form-check"><input class="form-check-input" type="radio" name="field_{{ field_name }}" id="field-{{ field_name }}-b" value="b" data-merge-field="{{ field_name }}"{% if not value_b %} data-merge-empty{% endif %} {% if default_side == 'b' %}checked{% endif %}><label class="form-check-label radio" for="field-{{ field_name }}-b">{{ (kinds.get(value_b, value_b) if field_name == 'actor_kind' else value_b) or _('(empty)') }}</label></div></td>
+<td><input class="form-control form-control-sm" type="text" name="override_{{ field_name }}" data-merge-override="{{ field_name }}" placeholder="{{ _('Replaces the choice') }}"></td>
 </tr>
 {% endfor %}
 </tbody>

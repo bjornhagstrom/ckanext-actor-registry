@@ -1,8 +1,8 @@
-# Installing on CKAN 2.11 and 2.12
+# Installing on CKAN 2.10, 2.11 and 2.12
 
-This guide covers running `ckanext-actor-registry` on CKAN 2.11 or 2.12 together
+This guide covers running `ckanext-actor-registry` on CKAN 2.10, 2.11 or 2.12 together
 with `ckanext-scheming`. It is based on a delivery test in a clean CKAN 2.12.0
-environment and on the automated suite running on both release lines.
+environment and on the automated suite running on all three release lines.
 
 ## Before you start: the choices to make
 
@@ -31,7 +31,7 @@ next save of the form.
 
 | Component | Supported | Notes |
 | --- | --- | --- |
-| CKAN | **2.11.1 or later 2.11, and 2.12** | The full automated suite runs in CI on 2.11.1 (the oldest supported release), the newest 2.11 patch, and 2.12. The releases in between are not run separately. 2.11.0 cannot be tested: its official image has no working pytest plugin. |
+| CKAN | **2.10, 2.11.1 or later 2.11, and 2.12** | The full automated suite runs in CI on the newest 2.10, 2.11.1 (the oldest supported 2.11), the newest 2.11 patch, and 2.12. The releases in between are not run separately. 2.11.0 cannot be tested: its official image has no working pytest plugin. |
 | `ckanext-scheming` | **3.1.0** (recommended) | The latest release. 3.0.0 also works on 2.12 in the maintainer's development environment but is not part of the CI matrix. |
 | `ckanext-dcat` | 2.4.4 | Only needed for the optional RDF export. |
 
@@ -46,11 +46,11 @@ on scheming `master`, which the CI also runs against as an early warning.
 
 | Area | Status |
 | --- | --- |
-| Full automated suite, including the official DCAT-AP 3 SHACL validation | Passes on CKAN 2.11.1, the newest 2.11 patch (2.11.6 at the time of writing) and 2.12.0, with scheming 3.1.0, and on 2.12.0 with scheming `master` |
-| Install, plugin load, database migration | Passed in a clean CKAN 2.12.0 environment and by the suite on both versions |
-| DCAT/RDF export | Exercised by the suite on both versions (Turtle, RDF/XML, JSON-LD, SHACL) |
+| Full automated suite, including the official DCAT-AP 3 SHACL validation | Passes on CKAN 2.10 (2.10.11), 2.11.1, the newest 2.11 patch (2.11.6 at the time of writing) and 2.12.0, with scheming 3.1.0, and on 2.12.0 with scheming `master` |
+| Install, plugin load, database migration | Passed in a clean CKAN 2.12.0 environment and by the suite on every version above |
+| DCAT/RDF export | Exercised by the suite on every version above (Turtle, RDF/XML, JSON-LD, SHACL) |
 | CKAN 2.11.0 | Not tested (see above) |
-| CKAN 2.10 and older | Not supported |
+| CKAN 2.9 and older | Not supported |
 
 ## What is core and what is optional
 
@@ -265,5 +265,5 @@ own schema need `en`, `sv` and `sv_SE` entries — the form snippets already use
 with a `.env.example`, a script that creates `.env` with random secrets, and a smoke
 check (`smoke_check.py`) that creates a publisher, a contact point and a dataset through
 the web form and verifies the dataset page and both registry pages. It has been run from a
-clean state on CKAN 2.12.0 and 2.11.1 (the oldest supported release) and passes on
-both, including when run twice and after a restart.
+clean state on CKAN 2.12.0 and 2.11.1 (the oldest supported 2.11) and passes on
+both (the example has not been run on CKAN 2.10), including when run twice and after a restart.

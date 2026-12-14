@@ -4,7 +4,7 @@
 <ul class="nav nav-tabs mb-3">
   {% for tab in tabs %}
     {% set current = request.endpoint == tab.endpoint %}
-    <li class="nav-item"><a class="nav-link{{ ' active' if current else '' }}" href="{{ tab.url }}"{% if current %} aria-current="page"{% endif %}>{{ tab.label }}{% if tab.count %} <span class="badge text-bg-warning">{{ tab.count }}</span>{% endif %}</a></li>
+    <li class="nav-item"><a class="nav-link{{ ' active' if current else '' }}" href="{{ tab.url }}"{% if current %} aria-current="page"{% endif %}>{{ tab.label }}{% if tab.count %} <span class="badge bg-warning text-dark">{{ tab.count }}</span>{% endif %}</a></li>
   {% endfor %}
 </ul>
 {% endif %}

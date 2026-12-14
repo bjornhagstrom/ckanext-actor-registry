@@ -49,7 +49,7 @@
   {%- set unavailable = h.contactpoints_unavailable(selected_values) -%}
   <select multiple
       id="field-{{ field.field_name }}" name="{{ field.field_name }}" style="scroll-margin-top: 6rem"
-      class="form-control" data-module="autocomplete"
+      data-module="autocomplete"
       data-module-placeholder="{{ _('Search and select contact point…') }}">
     {%- if groups.recent -%}
       <optgroup label="{{ _('Recently used') }}">
@@ -91,7 +91,7 @@
         <div class="form-group"><label class="form-label">{{ _('URL') }}</label><input class="form-control" data-field="url" type="url"><p class="help-block">{{ ht.text('url') }}</p></div>
         <button class="btn btn-primary btn-sm" type="button" data-contactpoints-save>{{ _('Save and select') }}</button>
         <button class="btn btn-link btn-sm" type="button" data-contactpoints-cancel>{{ _('Cancel') }}</button>
-        <p class="help-block mt-2 mb-0">{{ _('Editing here updates the contact point everywhere it is used, not just in this dataset.') }}</p>
+        <p class="help-block mt-2 mb-0" data-contactpoints-edit-note hidden>{{ _('Editing here updates the contact point everywhere it is used, not just in this dataset.') }}</p>
       </div>
     </div>
   {% endif %}

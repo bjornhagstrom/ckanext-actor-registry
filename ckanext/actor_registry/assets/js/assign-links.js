@@ -259,8 +259,11 @@
         if (!name.value.trim()) { name.focus(); return; }
         var payload = new FormData();
         list(dialog, '[data-field]').forEach(function (field) { payload.append(field.getAttribute('data-field'), field.value); });
-        var csrf = dialog.querySelector('input[name="_csrf_token"]');
-        if (csrf) payload.append('_csrf_token', csrf.value);
+        // The token field's name is the site's (WTF_CSRF_FIELD_NAME), as CKAN's own modules read it.
+        var csrfMeta = document.querySelector('meta[name="csrf_field_name"]');
+        var csrfField = (csrfMeta && csrfMeta.getAttribute('content')) || '_csrf_token';
+        var csrf = dialog.querySelector('input[name="' + csrfField + '"]');
+        if (csrf) payload.append(csrfField, csrf.value);
         save.disabled = true;
         // The answer belongs to this opening of the dialog: cancelled meanwhile, or opened again
         // from another list, it only adds the new record to the lists and chooses nothing.

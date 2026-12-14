@@ -38,6 +38,8 @@ function run(scriptName, widget, prefix, fieldNames, selectName, selectField) {
     querySelector(selector) {
       const match = /^\[data-field="(.+)"\]$/.exec(selector);
       if (match) return fields[match[1]];
+      // The CSRF token from h.csrf_input(), under the field name the site has set (CKAN's meta tag, below).
+      if (selector === 'input[name="site_token_field"]') return {value: 'the-token'};
       return null;
     }
   });
@@ -74,7 +76,11 @@ function run(scriptName, widget, prefix, fieldNames, selectName, selectField) {
     },
     document: {
       readyState: 'complete',
+      querySelector(selector) {
+        return selector === 'meta[name="csrf_field_name"]' ? {getAttribute: function () { return 'site_token_field'; }} : null;
+      },
       querySelectorAll(selector) { return selector === '[data-' + widget + ']' ? [root] : []; },
+      addEventListener() {},
       createElement() { return element(); },
       createTextNode(text) { return {textContent: text}; }
     }
@@ -106,6 +112,7 @@ async function check(scriptName, widget, prefix, fieldNames, selectName, selectF
   panel.save.click();
   await settle();
   assert.strictEqual(panel.sent[0].translations_form, undefined, scriptName + ': an unchanged name is not sent');
+  assert.strictEqual(panel.sent[0].site_token_field, 'the-token', scriptName + ': the CSRF token goes under the site\'s field name');
 
   panel.edit();
   panel.translation.value = 'A test publisher 2';

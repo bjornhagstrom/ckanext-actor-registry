@@ -38,7 +38,6 @@ from collections import Counter
 from types import SimpleNamespace
 from datetime import datetime
 
-from ckan import authz
 from ckan import model as ckan_model
 from ckan.plugins import toolkit
 from sqlalchemy import Column, DateTime, String, Text, bindparam, text
@@ -295,23 +294,98 @@ def candidate_key(details):
 # --- Who may migrate what ---------------------------------------------------------------
 
 
-def editable_scope(user):
-    """``(all_datasets, organization_ids)`` the user may edit, for the migration."""
+def edit_scope(user):
+    """The datasets ``user`` may edit, as CKAN's own ``package_update`` rule decides it, for the To do list and its
+    number, the clean-up page and the migration (2026-12-14). Worked out once per request.
+
+    A scope has ``all`` (a sysadmin), ``org_ids`` (the organisations where they have ``update_dataset``),
+    ``unowned`` (they may edit datasets without an organisation), ``user_id`` and ``dataset_ids`` (active datasets
+    they are a collaborator on as editor or admin); ``includes(row)`` asks for one dataset, ``any`` whether there is
+    anything at all, and ``model.scope_clause`` gives the same in SQL.
+
+    The rule is the same in CKAN 2.10, 2.11 and 2.12, ckan/logic/auth/update.py, ``package_update`` (lines 14-58
+    in 2.10 and 2.11, 15-58 in 2.12): with an organisation, ``update_dataset`` there (l. 22); without one, both
+    ``create_dataset_if_not_in_organization`` and ``create_unowned_dataset``, or ``create_dataset`` in some
+    organisation (l. 34-38); failing that, with ``allow_dataset_collaborators`` on, a collaborator as ``admin`` or
+    ``editor`` (l. 42-48, ckan/authz.py ``user_is_collaborator_on_dataset``). Groups (l. 54) only matter when a
+    save changes them, which the registry never does.
+
+    Two narrowings of our own:
+    - Unowned datasets only while ``ckan.auth.create_unowned_dataset`` is on. Without it CKAN lets such a dataset
+      be edited, but saving it fails in the ``owner_org`` validator (an organisation must be given), so To do could
+      never fix it.
+    - A private unowned dataset (deleting an organisation can leave one behind) is in nobody's scope but a
+      sysadmin's: it can never be saved, since CKAN refuses a private dataset without an organisation
+      (``datasets_with_no_organization_cannot_be_private``, ckan/logic/validators.py l. 841-850 in 2.10.11,
+      909-918 in 2.12.1), and only its creator may read it (ckan/lib/plugins.py,
+      DefaultPermissionLabels.get_dataset_labels: ``creator-<id>``, l. 650-665 in 2.10, 651-666 in 2.11, 602-617
+      in 2.12). So being allowed to edit never widens what is seen: a collaborator may read the dataset
+      (``collaborator-<id>``, same place), and an organisation where one may edit is one where one is a member
+      (``member-<id>``)."""
     if not user:
-        return False, []
-    if authz.is_sysadmin(user):
-        return True, []
+        return _Scope(False, [], False, [], "")
     try:
-        orgs = toolkit.get_action("organization_list_for_user")(
-            {"user": user}, {"permission": "update_dataset"})
-    except toolkit.NotAuthorized:
-        orgs = []
-    return False, [org["id"] for org in orgs]
+        from flask import g
+        cache = g.__dict__.setdefault("_actor_registry_edit_scope", {})
+    except RuntimeError:  # outside a request or app context (a command): nothing to keep it in
+        cache = {}
+    if user not in cache:
+        cache[user] = _edit_scope(user)
+    return cache[user]
+
+
+def _edit_scope(user):
+    user_obj = ckan_model.User.get(user)
+    if user_obj is None:
+        return _Scope(False, [], False, [], "")
+    if user_obj.sysadmin:
+        return _Scope(True, [], False, [], "")
+
+    def orgs(permission):
+        try:
+            return toolkit.get_action("organization_list_for_user")(
+                {"user": user}, {"id": user_obj.id, "permission": permission})
+        except toolkit.NotAuthorized:
+            return []
+    allowed = toolkit.h.check_config_permission
+    unowned = bool(allowed("create_unowned_dataset")) and (
+        bool(allowed("create_dataset_if_not_in_organization")) or bool(orgs("create_dataset")))
+    dataset_ids = []
+    if allowed("allow_dataset_collaborators"):
+        dataset_ids = [row.package_id for row in ckan_model.Session.query(ckan_model.PackageMember.package_id)
+                       .join(ckan_model.Package, ckan_model.Package.id == ckan_model.PackageMember.package_id)
+                       .filter(ckan_model.PackageMember.user_id == user_obj.id,
+                               ckan_model.PackageMember.capacity.in_(["admin", "editor"]),
+                               ckan_model.Package.state == "active")]
+    return _Scope(False, [org["id"] for org in orgs("update_dataset")], unowned, dataset_ids, user_obj.id)
+
+
+class _Scope(object):
+    def __init__(self, all_datasets, org_ids, unowned, dataset_ids, user_id):
+        self.all, self.org_ids, self.unowned = all_datasets, list(org_ids), unowned
+        self.dataset_ids, self.user_id = list(dataset_ids), user_id
+
+    def includes(self, row):
+        """``row`` has ``id``, ``owner_org``, ``private`` and ``creator_user_id``, as the package table."""
+        if self.all or row.id in self.dataset_ids:
+            return True
+        if row.owner_org:
+            return row.owner_org in self.org_ids
+        return self.unowned and not row.private
+
+    @property
+    def any(self):
+        if self.all or self.org_ids or self.dataset_ids:
+            return True
+        # Anyone signed in may edit unowned datasets on some sites: only when there is a public one does it count.
+        package = ckan_model.Package
+        return self.unowned and ckan_model.Session.query(package.id).filter(
+            package.state == "active", (package.owner_org.is_(None)) | (package.owner_org == ""),
+            package.private.is_(False)).first() is not None
 
 
 def can_migrate(user):
-    all_datasets, org_ids = editable_scope(user)
-    return all_datasets or bool(org_ids)
+    return edit_scope(user).any
 
 
 def migratable_types():
@@ -346,9 +420,10 @@ def _field_labels(types):
 
 def _scoped_datasets(user, types, fields=()):
     """The datasets the migration looks at, with the values of ``fields`` (the setting's) under FIELD_VALUES."""
-    all_datasets, org_ids = editable_scope(user)
-    if not types or not (all_datasets or org_ids):
+    scope = edit_scope(user)
+    if not types or not scope.any:
         return []
+    scope_sql, scope_params = registry_model.scope_clause(scope)
     # The field names come from the setting: bound as parameters, never written into the SQL.
     columns = "".join(", {0} AS cf{1}".format(registry_model.extra_text_bound("cfk%d" % index), index)
                       for index in range(len(fields)))
@@ -356,13 +431,15 @@ def _scoped_datasets(user, types, fields=()):
         "SELECT id, name, title, type, owner_org, private, maintainer, maintainer_email, author, "
         "author_email, {contacts} AS contact_point_ids, {dcat_contact} AS contact{columns} FROM package "
         "WHERE state = 'active' AND type = ANY(:types) "
-        "AND (:all_datasets OR owner_org = ANY(:org_ids)) "
+        "AND {scope} "
         "ORDER BY lower(coalesce(nullif(title, ''), name)), name"
     ).format(contacts=registry_model.extra_text("contact_point_ids"),
-             dcat_contact=registry_model.extra_text(DCAT_CONTACT_FIELD), columns=columns)
+             dcat_contact=registry_model.extra_text(DCAT_CONTACT_FIELD), columns=columns, scope=scope_sql)
     array = ARRAY(PG_TEXT)
-    statement = text(sql).bindparams(bindparam("types", type_=array), bindparam("org_ids", type_=array))
-    params = {"types": list(types), "all_datasets": bool(all_datasets), "org_ids": [str(item) for item in org_ids]}
+    statement = text(sql).bindparams(bindparam("types", type_=array),
+                                     *[bindparam(name, type_=array) for name in registry_model.SCOPE_ARRAYS
+                                       if name in scope_params])
+    params = dict(scope_params, types=list(types))
     params.update({"cfk%d" % index: field for index, field in enumerate(fields)})
     rows = []
     for row in ckan_model.Session.execute(statement, params).fetchall():
@@ -594,10 +671,16 @@ def apply(user, action, dataset_ids, name="", email="", contact_point_id="", gro
     user_id = _user_id(user)
 
     if action == "skip":
+        # Only what the user may edit, asked as CKAN asks it: a skip writes a decision without saving the dataset.
+        skipped, failures = [], []
         for item in selected:
-            _record(item["id"], SKIPPED, item, user_id)
+            if _may_edit(user, item["id"]):
+                _record(item["id"], SKIPPED, item, user_id)
+                skipped.append(item)
+            else:
+                failures.append((item["title"], toolkit._("You may not edit this dataset.")))
         ckan_model.Session.commit()
-        return selected, [], None
+        return skipped, failures, None
 
     created = False
     if action == "existing":
@@ -647,11 +730,19 @@ def _summary(error):
     return str(summary)
 
 
+def _may_edit(user, package_id):
+    try:
+        toolkit.check_access("package_update", {"user": user}, {"id": package_id})
+    except (toolkit.NotAuthorized, toolkit.ObjectNotFound):
+        return False
+    return True
+
+
 def unskip(user, package_id):
     """Put a skipped dataset back among the remaining ones. Returns True if it was skipped."""
     skipped = {item["id"]: item for item in survey(user)["skipped"]}
     item = skipped.get(package_id)
-    if not item:
+    if not item or not _may_edit(user, package_id):
         return False
     _record(package_id, UNSKIPPED, item, _user_id(user))
     ckan_model.Session.commit()

@@ -186,17 +186,20 @@ def test_pages_with_a_left_column_get_the_table_of_contents(app):
 
 
 @_page_mark
-def test_the_filters_offer_only_what_the_viewer_may_see(app):
-    outsider = factories.UserWithToken()
-    secret_org, open_org = _org(), _org()
+def test_the_filters_offer_only_what_the_viewer_may_edit(app):
+    # As the list (2026-12-14): an editor is offered the tags and organisations of the datasets they may edit only,
+    # not those of datasets they may merely see, public or private.
+    editor = factories.UserWithToken()
+    secret_org, open_org, other_org = _org(users=[(editor, "member")]), _org(users=[(editor, "editor")]), _org()
     _dataset(secret_org, title="Secret", private=True, tags=[{"name": "secret-tag"}])
     _dataset(open_org, title="Open", tags=[{"name": "open-tag"}])
-    _dataset(_org(), title="Another open")
-    html = _get(app, outsider, TODO)
-    assert "open-tag" in html and "secret-tag" not in html
-    assert f'value="{open_org["id"]}"' in html and f'value="{secret_org["id"]}"' not in html
+    _dataset(other_org, title="Another open", tags=[{"name": "other-tag"}])
+    html = _get(app, editor, TODO)
+    assert "open-tag" in html and "secret-tag" not in html and "other-tag" not in html
+    assert f'value="{open_org["id"]}"' in html
+    assert f'value="{secret_org["id"]}"' not in html and f'value="{other_org["id"]}"' not in html
     # A chosen organisation with nothing left stays chosen, with its name and a link that removes it.
-    empty = _get(app, outsider, f"{TODO}?org={secret_org['id']}")
+    empty = _get(app, editor, f"{TODO}?org={secret_org['id']}")
     chosen = empty.split("data-todo-chosen>")[1].split("</ul>")[0]
     assert "No datasets match the filters." in empty and f"Organization: {secret_org['title']}" in chosen
 
@@ -209,7 +212,7 @@ def test_the_organisation_filter_is_offered_with_a_single_organisation(app):
     html = _get(app, sysadmin, TODO)
     assert 'id="todo-org"' in html and f'value="{only["id"]}"' in html
     # The title cell, not the n-th one, keeps its width: without a selection column it is the first.
-    assert '<td class="todo-title">' in html
+    assert '<td class="todo-title" data-label="Dataset">' in html
 
 
 @_page_mark
@@ -246,3 +249,27 @@ def test_the_registrys_own_links_show_the_contact_point_list_while_datasets_wait
     response = app.post(f"/contactpoints/{desk.id}/edit", headers=headers, follow_redirects=False,
                         data={"name": "Desk", "email": "desk@example.org", "uri": desk.uri})
     assert response.status_code == 302 and response.headers["Location"].endswith("/contactpoints?list=1")
+
+
+@_page_mark
+def test_on_a_narrow_screen_each_row_is_a_block_whose_cells_name_their_column(app):
+    """At about 400 px the table was wider than the screen and scrolling it hid the boxes and the titles (browser test
+    2026-12-14): below Bootstrap's sm breakpoint todo.css shows each row as a block, each cell led by its column's
+    name, which the cells carry (data-label); the wide table is left as it was."""
+    import re
+    from pathlib import Path
+    from bs4 import BeautifulSoup
+    sysadmin = factories.SysadminWithToken()
+    board = _actor("City Board")
+    _dataset(_org(), title="Half", publisher_actor_id=board.id)
+    _dataset(_org(), title="Bare")
+    page = BeautifulSoup(_get(app, sysadmin, TODO), "html.parser")
+    rows = page.select("table.todo-table tbody tr[data-assign-row]")
+    assert len(rows) == 2
+    for row in rows:
+        labels = [cell.get("data-label") for cell in row.select("td")]
+        assert labels == ["Select", "Dataset", "Publisher", "Contact point"]
+    css = (Path(__file__).resolve().parents[1] / "assets" / "css" / "todo.css").read_text(encoding="utf-8")
+    narrow = css[css.index("@media (max-width: 575.98px)"):]
+    assert re.search(r"\.todo-table, \.todo-table tbody, \.todo-table tr, \.todo-table td \{ display: block", narrow)
+    assert "content: attr(data-label)" in narrow

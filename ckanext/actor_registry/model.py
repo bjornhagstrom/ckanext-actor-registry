@@ -19,8 +19,8 @@ _extras_are_a_column = None
 def _extras_in_package_column():
     """Where a dataset's extras live in this CKAN.
 
-    CKAN 2.12 keeps them in a jsonb column, ``package.extras``. CKAN 2.11
-    keeps them in the ``package_extra`` table (one row per key). The registry
+    CKAN 2.12 keeps them in a jsonb column, ``package.extras``. CKAN 2.10 and 2.11
+    keep them in the ``package_extra`` table (one row per key). The registry
     supports both, so the SQL that reads them is built from
     :func:`extra_text` / :func:`extra_present` instead of naming either layout.
     """
@@ -361,7 +361,7 @@ def datasets_for_actor(actor_id):
       an indirect link, via ``ContactPoint.actor_id``.
 
     Both scheming fields live in the dataset's extras -- a jsonb column on CKAN
-    2.12, the ``package_extra`` table on 2.11 (see ``extra_text``). SQLAlchemy
+    2.12, the ``package_extra`` table on 2.10 and 2.11 (see ``extra_text``). SQLAlchemy
     query direct against that column rather than Solr, so results are
     correct independently of indexing/lag. ``publisher_actor_id`` is
     stored as a plain JSON string; ``contact_point_ids`` is stored as a
@@ -439,7 +439,7 @@ def datasets_for_contact_point(contact_point_id):
 MISSING_MODES = ("none", "no_publisher", "no_contact_point", "either")
 
 
-def linked_datasets(link, subject_ids, is_sysadmin=False, org_ids=(), page=1, per_page=10, only_org_ids=None,
+def linked_datasets(link, subject_ids, is_sysadmin=False, org_ids=(), page=1, per_page=10, scope=None,
                     field_types=None, filters=None):
     """One page of the datasets linked to registry records, plus the total.
 
@@ -462,8 +462,8 @@ def linked_datasets(link, subject_ids, is_sysadmin=False, org_ids=(), page=1, pe
     the same query that counts and pages: private datasets are included
     only for sysadmins or when the dataset's organisation is in ``org_ids``
     (the viewer's organisations). The caller must never post-filter.
-    ``only_org_ids`` (a list) further keeps only the datasets of those organisations,
-    e.g. to count what an editor may edit.
+    ``scope`` (``contact_migration.edit_scope``) further keeps only the datasets a user may
+    edit, e.g. for the To do list and its number (``scope_clause``).
 
     ``field_types`` (``{"publisher": types, "contact_point": types}``) makes a dataset
     lack a publisher or a contact point only when its type has that field, so a schema
@@ -475,7 +475,7 @@ def linked_datasets(link, subject_ids, is_sysadmin=False, org_ids=(), page=1, pe
     description, ``tag`` a list of tag names (all of them), ``org`` a list of organisation ids
     (any of them).
     """
-    query = _dataset_query(link, subject_ids, is_sysadmin, org_ids, only_org_ids, field_types, filters)
+    query = _dataset_query(link, subject_ids, is_sysadmin, org_ids, scope, field_types, filters)
     if query is None:
         return [], 0
     where, params, statement = query["where"], query["params"], query["statement"]
@@ -516,7 +516,7 @@ def linked_datasets(link, subject_ids, is_sysadmin=False, org_ids=(), page=1, pe
     ], total
 
 
-def linked_dataset_facets(link, is_sysadmin=False, org_ids=(), only_org_ids=None, field_types=None, filters=None,
+def linked_dataset_facets(link, is_sysadmin=False, org_ids=(), scope=None, field_types=None, filters=None,
                           limit=200):
     """The tags and organisations of the datasets ``linked_datasets`` lists with the same
     arguments, for the To do page's filters (0.6.0): ``{"tags": [(name, count)], "organizations":
@@ -527,7 +527,7 @@ def linked_dataset_facets(link, is_sysadmin=False, org_ids=(), only_org_ids=None
     session = model.Session
     facets = {}
     for key in ("tags", "organizations"):
-        query = _dataset_query(link, [], is_sysadmin, org_ids, only_org_ids, field_types,
+        query = _dataset_query(link, [], is_sysadmin, org_ids, scope, field_types,
                                {k: v for k, v in filters.items() if key == "tags" or k != "org"})
         if query is None:
             return {"tags": [], "organizations": []}
@@ -553,7 +553,26 @@ def _filter_values(value):
     return [value] if isinstance(value, str) else [item for item in value if item]
 
 
-def _dataset_query(link, subject_ids, is_sysadmin, org_ids, only_org_ids, field_types, filters):
+def scope_clause(scope):
+    """The SQL condition (on the ``package`` table) and its parameters for the datasets ``scope``
+    (``contact_migration.edit_scope``) covers: those of its organisations, the unowned ones when it
+    allows them (public ones only) and the datasets it names (collaborations).
+    ``("true", {})`` for a scope of all. Every dataset it lets through is one the user may also read,
+    so a caller may leave CKAN's visibility condition out for it (see ``edit_scope``)."""
+    if scope is None or scope.all:
+        return "true", {}
+    return ("(owner_org = ANY(:scope_org_ids)"
+            " OR (:scope_unowned AND coalesce(owner_org, '') = ''"
+            " AND private = false)"
+            " OR id = ANY(:scope_dataset_ids))",
+            {"scope_org_ids": [str(item) for item in scope.org_ids], "scope_unowned": bool(scope.unowned),
+             "scope_dataset_ids": [str(item) for item in scope.dataset_ids]})
+
+
+SCOPE_ARRAYS = ("scope_org_ids", "scope_dataset_ids")
+
+
+def _dataset_query(link, subject_ids, is_sysadmin, org_ids, scope, field_types, filters):
     """The WHERE clause, its parameters and the pieces ``linked_datasets`` and
     ``linked_dataset_facets`` build their statements from; None when nothing can match."""
     filters = filters or {}
@@ -591,9 +610,10 @@ def _dataset_query(link, subject_ids, is_sysadmin, org_ids, only_org_ids, field_
     params = {"all_visible": bool(is_sysadmin), "org_ids": [str(item) for item in org_ids]}
     if link not in MISSING_MODES:
         params["subject_ids"] = subject_ids
-    if only_org_ids is not None:
-        where += " AND owner_org = ANY(:only_org_ids)"
-        params["only_org_ids"] = [str(item) for item in only_org_ids]
+    scope_sql, scope_params = scope_clause(scope)
+    if scope_params:
+        where += " AND " + scope_sql
+        params.update(scope_params)
     q = (filters.get("q") or "").strip()
     if q:
         where += (" AND (title ILIKE :q ESCAPE '\\' OR name ILIKE :q ESCAPE '\\'"
@@ -617,8 +637,7 @@ def _dataset_query(link, subject_ids, is_sysadmin, org_ids, only_org_ids, field_
         binds = [bindparam("org_ids", type_=array)]
         if link not in MISSING_MODES:
             binds.append(bindparam("subject_ids", type_=array))
-        if only_org_ids is not None:
-            binds.append(bindparam("only_org_ids", type_=array))
+        binds += [bindparam(name, type_=array) for name in SCOPE_ARRAYS if name in params]
         # Only the ones this statement uses: the count leaves out the row's columns.
         binds += [bindparam(name, type_=array) for name in ("publisher_types", "contact_point_types", "filter_orgs")
                   if ":" + name in sql]

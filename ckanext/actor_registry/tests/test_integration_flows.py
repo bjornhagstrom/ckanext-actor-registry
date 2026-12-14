@@ -117,6 +117,28 @@ def test_the_form_shows_names_in_the_page_language_and_keeps_the_default_name_fo
     assert json.loads(contact["data-translations"])["sv"]["name"] == "Kundtjänst"
 
 
+def test_the_quick_panels_give_their_scripts_what_they_need(app):
+    """Browser test on CKAN 2.10 (2026-12-14). The note on a preselected publisher names the publisher it is about, so
+    that actor-quick-create.js hides it once another is chosen; the notes about editing everywhere start hidden (they
+    are shown only when editing); and the two searchable lists carry no ``form-control``: CKAN's own lists with
+    ``data-module="autocomplete"`` have no class, and on CKAN 2.10 and 2.11 Select2 3.5 copies it to its own box,
+    which then has a second frame and arrow."""
+    from bs4 import BeautifulSoup
+    actor_id = _actor("City Board")
+    _contact()
+    user = factories.SysadminWithToken()
+    model.remember_publisher(user["id"], actor_id)
+    ckan_model.Session.commit()
+    page = BeautifulSoup(app.get("/dataset/new", headers=_headers(user)).get_data(as_text=True), "html.parser")
+    assert page.select_one("[data-actors-widget]")["data-preselected-value"] == actor_id
+    assert page.select_one("[data-publisher-preselected-help]") is not None
+    for note in ("[data-actors-edit-note]", "[data-contactpoints-edit-note]"):
+        assert page.select_one(note).has_attr("hidden")
+    searchable = page.select('select[data-module="autocomplete"]')
+    assert {item["name"] for item in searchable} >= {"publisher_actor_id", "contact_point_ids"}
+    assert all("form-control" not in item.get("class", []) for item in searchable)
+
+
 # --- Clearing an optional publisher ----------------------------------------------------
 
 
@@ -140,6 +162,7 @@ def test_anonymous_visitors_cannot_use_registry_pages(app, path):
 
 
 def test_anonymous_visitors_cannot_post_quick_create(app):
+    # Not signed in: CKAN checks no CSRF token (g.login_via_auth_header is set for visitors too), and the visitor is refused.
     assert app.post("/actors/quick-create", data={"name": "X"}).status_code in (403, 401)
     assert app.post("/contactpoints/quick-create", data={"name": "X"}).status_code in (403, 401)
 

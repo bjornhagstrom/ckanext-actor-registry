@@ -238,7 +238,7 @@ const classes = () => { const set = new Set(); return { add: (c) => set.add(c), 
   const dialog = host({ attrs: { 'data-create-dialog': 'publisher', 'data-endpoint': '/actors/quick-create', 'data-i18n-failed': 'Failed' },
     open: false, showModal() { this.open = true; }, close() { this.open = false; },
     querySelector: (selector) => ({ '[data-create-error]': error, '[data-field="name"]': name, '[data-create-save]': save,
-      '[data-create-cancel]': cancel }[selector] || null),
+      '[data-create-cancel]': cancel, 'input[name="site_token_field"]': { value: 'the-token' } }[selector] || null),
     querySelectorAll: (selector) => (selector === '[data-field]' ? [name] : []) });
   const form = host({
     attrs: { 'data-i18n-create-new': 'Create new…' },
@@ -252,8 +252,10 @@ const classes = () => { const set = new Set(); return { add: (c) => set.add(c), 
   });
   let response = { ok: true, json: async () => ({ success: true, actor: { id: 'new-1', name: 'New Board' } }) };
   const posted = [];
+  // CKAN's meta tag names the site's CSRF field (WTF_CSRF_FIELD_NAME).
   const document = { readyState: 'complete', querySelectorAll: (s) => (s === '[data-create-dialog]' ? [dialog] : [form]),
-    querySelector: () => null, createElement: () => ({}) };
+    querySelector: (s) => (s === 'meta[name="csrf_field_name"]' ? { getAttribute: () => 'site_token_field' } : null),
+    createElement: () => ({}) };
   const sandbox = { document, window: { confirm: () => true }, Event: function (type) { this.type = type; },
     FormData: function () { this.entries = []; this.append = (k, v) => this.entries.push([k, v]); },
     fetch: (url, options) => { posted.push([url, options.body.entries]); return Promise.resolve(response); } };
@@ -281,7 +283,8 @@ const classes = () => { const set = new Set(); return { add: (c) => set.add(c), 
   save.fire('click');
   await new Promise((resolve) => setImmediate(resolve));
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepStrictEqual(posted, [['/actors/quick-create', [['name', 'New Board']]]]);
+  // With the token from h.csrf_input(), under the field name the site has set.
+  assert.deepStrictEqual(posted, [['/actors/quick-create', [['name', 'New Board'], ['site_token_field', 'the-token']]]]);
   assert.deepStrictEqual(row.options.map((o) => o.value), ['new-1', '__new__']);
   assert.deepStrictEqual(top.options.map((o) => o.textContent), ['New Board', 'Create new…']);
   assert.strictEqual(row.value, 'new-1');

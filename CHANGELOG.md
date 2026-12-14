@@ -5,6 +5,53 @@ is based on Keep a Changelog, and the project follows Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-14
+
+### Changed
+
+- **CKAN 2.10 is supported**: the suite runs on the newest 2.10 in CI next to 2.11.1, the newest 2.11 and 2.12. On
+  CKAN 2.10 the publisher merge page (`/actors/merge`) was taken for a publisher named "merge"; its route now comes
+  before the publisher pages, as CKAN orders `/dataset/new` before `/dataset/<id>`.
+- The forms on this extension's own pages are checked the same way on CKAN 2.10, 2.11 and 2.12. The quick-create
+  panels send the form token under the field name the site has set (`WTF_CSRF_FIELD_NAME`), as CKAN's own
+  scripts do.
+- **The JavaScript tests ship with the package**, like the Python tests, so `node --test` runs them from an installed
+  copy too. `TESTING.md` lists what the suite covers since 0.8.0: contact fields of your own, free-text contact points
+  in the export, page equals export, closing the migration, merging and cleanup, navigation and the JavaScript tests.
+- **To do lists only the datasets you may edit** (a sysadmin still sees all): the list, its heading, the counts of the
+  *Show datasets that lack* choices and the filters now agree with the number next to To do. Before, an editor also saw
+  other organisations' datasets, without a box, so the page said 5 where the menu said 4. What you may edit follows
+  CKAN's own rule for editing a dataset (`package_update`): besides the datasets of organisations where you may edit,
+  datasets without an organisation when CKAN lets you edit those and `ckan.auth.create_unowned_dataset` is on (without
+  it such a dataset cannot be saved), and datasets you are a collaborator on as editor or admin when
+  `ckan.auth.allow_dataset_collaborators` is on. It never shows more than you may read, and never a private dataset
+  without an organisation (deleting an organisation can leave one behind): only its creator may read it and CKAN
+  refuses to save it, so it is left to sysadmins.
+  The number next to To do, the clean-up page and the migration of contact points use the same rule, so they now
+  include those datasets too, and a skip in the migration is written only for a dataset you may edit (it was written
+  for any dataset on the page).
+
+### Fixed
+
+- **The dataset form's publisher and contact point panels**: a publisher created or renamed with *Create new publisher*
+  is offered at once under the contact point panel's *Belongs to organization*, in its place in the A-Z order, without
+  reloading the page (also in the note on a dataset page that lacks them). The note *Preselected from the publisher you
+  used last* goes once another publisher is chosen or a new one is created. *Editing here updates ... everywhere it is
+  used* shows only when you edit a publisher or a contact point, not when you create one.
+- **CKAN 2.10 and 2.11**: the number next to To do and on the tabs was white on white, read only by a screen reader:
+  the badges used Bootstrap 5.2's `text-bg-*`, which these versions (Bootstrap 5.1.3) lack. They use `bg-* text-dark`
+  now. The searchable publisher and contact point lists in the dataset form no longer carry `form-control`, which
+  Select2 3.5 (CKAN 2.10 and 2.11) copied to its own box and gave it a second frame and arrow; CKAN's own searchable
+  lists have no class either.
+- **To do on a narrow screen**: below 576 px each row is a block, its cells one under the other with the column's name,
+  so nothing is cut off and nothing needs scrolling sideways. The wide table is unchanged.
+- **Merging publishers**: when you chose which publisher remains, the values in the field table stayed on the first
+  publisher, so the one you kept could end up with the other's name. They now follow the publisher you keep (or take
+  the other's value where the kept one has none), except a field you picked or typed yourself. The placeholder of the
+  own-value column, cut off in Swedish, is shorter ("Replaces the choice", "Ersätter valet").
+- The Swedish note on a dataset that lacks a contact point carried a leftover sentence asking an editor who is
+  already signed in to sign in.
+
 ## [0.9.0] - 2026-12-07
 
 ### Added
@@ -610,7 +657,8 @@ Published as source only (the initial standalone snapshot); no release or tag wa
   deliberately deprioritized rather than deferred -- see
   `docs/BACKLOG.md` and `CONTRIBUTING.md`.
 
-[Unreleased]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/bjornhagstrom/ckanext-actor-registry/compare/v0.7.0...v0.8.0

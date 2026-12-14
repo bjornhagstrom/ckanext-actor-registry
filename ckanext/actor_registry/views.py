@@ -66,6 +66,23 @@ def _merge_field_labels(actor_a=None, actor_b=None):
 blueprint = Blueprint("actor_registry", __name__)
 
 
+@blueprint.before_request
+def _form_token_checked():
+    """A form sent to this extension's pages carries CKAN's CSRF token, and it is checked here, the same on every CKAN
+    version: CKAN 2.10 and 2.11 leave an extension's own pages unchecked unless the site sets
+    ``ckan.csrf_protection.ignore_extensions = false``. As in CKAN, a request signed in with an API token is not checked
+    (no cookie is involved), nor a site that has turned the check off (``WTF_CSRF_ENABLED``)."""
+    from flask import current_app
+
+    if request.method in ("GET", "HEAD", "OPTIONS") or g.get("login_via_auth_header"):
+        return None
+    csrf = current_app.extensions.get("csrf")
+    if csrf is None or not current_app.config.get("WTF_CSRF_ENABLED", True):
+        return None
+    csrf.protect()   # a missing or wrong token: CKAN's 400 page
+    return None
+
+
 def _require_sysadmin():
     try:
         toolkit.check_access("sysadmin", {})
@@ -237,6 +254,21 @@ def _linked_datasets(link, subject_ids, page=1, per_page=PREVIEW_SIZE, filters=N
     return {"rows": rows, "total": total}
 
 
+def _todo_scope():
+    """The datasets To do lists: those the viewer may edit, all of them for a sysadmin (2026-12-14). The same scope as
+    the number next to To do (helpers.todo_count), so the list, its heading and its filters agree with that number; a
+    dataset of another organisation was listed without a box before, and counted on the page but not in the menu."""
+    # CKAN's visibility condition is left out (is_sysadmin): the scope itself lets through only datasets the
+    # user may read (model.scope_clause), and the visibility condition would leave out a collaborator's private ones.
+    return {"is_sysadmin": True, "org_ids": [], "scope": contact_migration.edit_scope(g.user)}
+
+
+def _todo_datasets(link, page=1, per_page=PREVIEW_SIZE, filters=None):
+    rows, total = registry_model.linked_datasets(
+        link, [], page=page, per_page=per_page, field_types=cleanup.field_types(), filters=filters, **_todo_scope())
+    return {"rows": rows, "total": total}
+
+
 TODO_FILTER_LIMIT = 10
 
 
@@ -266,10 +298,8 @@ def _todo_url(missing, filters, **args):
 
 def _todo_facets(missing, filters):
     """The tags and organisations to add to the filters, and the chosen ones, each with a link that removes it."""
-    is_sysadmin, org_ids = _viewer_visibility()
     facets = registry_model.linked_dataset_facets(
-        MISSING_FILTERS[missing], is_sysadmin=is_sysadmin, org_ids=org_ids,
-        field_types=cleanup.field_types(), filters=filters)
+        MISSING_FILTERS[missing], field_types=cleanup.field_types(), filters=filters, **_todo_scope())
     chosen_tags, chosen_orgs = filters.get("tag", []), filters.get("org", [])
     # A chosen organisation keeps its name when none of its datasets is left (after the last one was saved).
     titles = {item[0]: item[1] for item in facets["organizations"]}
@@ -595,7 +625,7 @@ def _missing_counts(selected, selected_total, filters=None):
     """How many datasets each choice of "Missing" lists, for the viewer. One count query each; the chosen one is already known."""
     counts = {}
     for key, link in MISSING_FILTERS.items():
-        counts[key] = selected_total if key == selected else _linked_datasets(link, [], per_page=1, filters=filters)["total"]
+        counts[key] = selected_total if key == selected else _todo_datasets(link, per_page=1, filters=filters)["total"]
     return counts
 
 
@@ -612,19 +642,15 @@ TODO_DEFAULT = "either"
 
 
 def _assign_choices(rows):
-    """What the To do list needs to let the viewer set links: the ids of the rows they may edit
-    and the active publishers and contact points. None when they may edit none of the rows."""
-    all_datasets, org_ids = contact_migration.editable_scope(g.user)
-    org_ids = set(org_ids)
-    ids = {row["id"] for row in rows if all_datasets or row.get("owner_org") in org_ids}
-    if not ids:
+    """What the To do list needs to let the viewer set links: the active publishers and contact
+    points. Every row is one the viewer may edit (_todo_scope). None for an empty list."""
+    if not rows:
         return None
-    editable = [row for row in rows if row["id"] in ids]
     return {
-        "ids": ids, "actors": all_actors(), "contact_points": all_contact_points(),
-        # A choice in the bars only when some editable row lacks it (and its type has the field).
-        "publisher": any(row["publisher_field"] and not row["has_publisher"] for row in editable),
-        "contact_point": any(row["contact_point_field"] and not row["has_contact_point"] for row in editable),
+        "actors": all_actors(), "contact_points": all_contact_points(),
+        # A choice in the bars only when some row lacks it (and its type has the field).
+        "publisher": any(row["publisher_field"] and not row["has_publisher"] for row in rows),
+        "contact_point": any(row["contact_point_field"] and not row["has_contact_point"] for row in rows),
     }
 
 
@@ -672,7 +698,7 @@ def todo_index():
     missing = _missing_filter(TODO_DEFAULT)
     page = _page_number()
     filters = _todo_filters(request.args)
-    data = _linked_datasets(MISSING_FILTERS[missing], [], page=page, per_page=LIST_PAGE_SIZE, filters=filters)
+    data = _todo_datasets(MISSING_FILTERS[missing], page=page, per_page=LIST_PAGE_SIZE, filters=filters)
     last = max(1, -(-data["total"] // LIST_PAGE_SIZE))
     # After the last rows of the last page are done, that page no longer exists: go to the new last one.
     if page > last:
@@ -859,6 +885,78 @@ def actors_quick_create():
     return jsonify({"success": True, "actor": item.as_dict()})
 
 
+# Before the /actors/<item_id> rules: added after them, /actors/merge was matched as a publisher named "merge" on
+# CKAN 2.10 (Werkzeug 2.0). CKAN itself adds /dataset/new before /dataset/<id>.
+@blueprint.route("/actors/merge", methods=["GET", "POST"])
+def actors_merge():
+    _require_sysadmin()
+    if request.method == "POST":
+        actor_a_id = request.form.get("actor_a_id", "")
+        actor_b_id = request.form.get("actor_b_id", "")
+    else:
+        parsed = _parse_merge_ids(request.args.get("ids", ""))
+        actor_a_id = parsed[0] if len(parsed) > 0 else ""
+        actor_b_id = parsed[1] if len(parsed) > 1 else ""
+
+    if not actor_a_id or not actor_b_id or actor_a_id == actor_b_id:
+        toolkit.h.flash_error(toolkit._("Select exactly two different publishers to merge."))
+        return redirect(toolkit.url_for("actor_registry.actors_index"))
+
+    actor_a = get_actor(actor_a_id)
+    actor_b = get_actor(actor_b_id)
+    if not actor_a or not actor_a.active or not actor_b or not actor_b.active:
+        toolkit.h.flash_error(toolkit._("One or both publishers were not found, or are already inactive."))
+        return redirect(toolkit.url_for("actor_registry.actors_index"))
+
+    if request.method == "POST":
+        keep_id = request.form.get("keep_id")
+        if keep_id not in (actor_a_id, actor_b_id):
+            toolkit.h.flash_error(toolkit._("You must choose which publisher should remain."))
+        else:
+            merge_id = actor_b_id if keep_id == actor_a_id else actor_a_id
+            values_a, values_b = _merge_values(actor_a), _merge_values(actor_b)
+            chosen = {}
+            for field_name in _merge_fields(actor_a, actor_b):
+                override = request.form.get("override_" + field_name, "").strip()
+                if override:
+                    chosen[field_name] = override
+                else:
+                    side = request.form.get("field_" + field_name)
+                    chosen[field_name] = (values_b if side == "b" else values_a).get(field_name) or ""
+            fields = {name: chosen[name] for name in MERGEABLE_FIELDS}
+            translations = {}
+            for field_name, value in chosen.items():
+                if "@" in field_name:
+                    key, lang = field_name.split("@", 1)
+                    translations.setdefault(lang, {})[key] = value
+            try:
+                toolkit.get_action("actor_registry_actor_merge")(
+                    {"user": g.user},
+                    {"keep_id": keep_id, "merge_id": merge_id, "fields": fields, "translations": translations},
+                )
+            except (toolkit.ValidationError, toolkit.ObjectNotFound) as error:
+                toolkit.h.flash_error(toolkit._("Could not merge the publishers: {0}").format(error))
+            else:
+                toolkit.h.flash_success(toolkit._("The publishers have been merged."))
+                return redirect(toolkit.url_for("actor_registry.actors_show", item_id=keep_id))
+
+    linked_a = registry_model.datasets_for_actor(actor_a_id)
+    linked_b = registry_model.datasets_for_actor(actor_b_id)
+    return toolkit.render(
+        "actor_registry/actors_merge.html",
+        extra_vars={
+            "actor_a": actor_a,
+            "actor_b": actor_b,
+            "fields": _merge_fields(actor_a, actor_b),
+            "values_a": _merge_values(actor_a),
+            "values_b": _merge_values(actor_b),
+            "field_labels": _merge_field_labels(actor_a, actor_b),
+            "linked_a": linked_a,
+            "linked_b": linked_b,
+        },
+    )
+
+
 @blueprint.route("/actors/<item_id>/quick-edit", methods=["POST"])
 def actors_quick_edit(item_id):
     _require_login()
@@ -1013,76 +1111,6 @@ def actors_delete(item_id):
     )
 
 
-@blueprint.route("/actors/merge", methods=["GET", "POST"])
-def actors_merge():
-    _require_sysadmin()
-    if request.method == "POST":
-        actor_a_id = request.form.get("actor_a_id", "")
-        actor_b_id = request.form.get("actor_b_id", "")
-    else:
-        parsed = _parse_merge_ids(request.args.get("ids", ""))
-        actor_a_id = parsed[0] if len(parsed) > 0 else ""
-        actor_b_id = parsed[1] if len(parsed) > 1 else ""
-
-    if not actor_a_id or not actor_b_id or actor_a_id == actor_b_id:
-        toolkit.h.flash_error(toolkit._("Select exactly two different publishers to merge."))
-        return redirect(toolkit.url_for("actor_registry.actors_index"))
-
-    actor_a = get_actor(actor_a_id)
-    actor_b = get_actor(actor_b_id)
-    if not actor_a or not actor_a.active or not actor_b or not actor_b.active:
-        toolkit.h.flash_error(toolkit._("One or both publishers were not found, or are already inactive."))
-        return redirect(toolkit.url_for("actor_registry.actors_index"))
-
-    if request.method == "POST":
-        keep_id = request.form.get("keep_id")
-        if keep_id not in (actor_a_id, actor_b_id):
-            toolkit.h.flash_error(toolkit._("You must choose which publisher should remain."))
-        else:
-            merge_id = actor_b_id if keep_id == actor_a_id else actor_a_id
-            values_a, values_b = _merge_values(actor_a), _merge_values(actor_b)
-            chosen = {}
-            for field_name in _merge_fields(actor_a, actor_b):
-                override = request.form.get("override_" + field_name, "").strip()
-                if override:
-                    chosen[field_name] = override
-                else:
-                    side = request.form.get("field_" + field_name)
-                    chosen[field_name] = (values_b if side == "b" else values_a).get(field_name) or ""
-            fields = {name: chosen[name] for name in MERGEABLE_FIELDS}
-            translations = {}
-            for field_name, value in chosen.items():
-                if "@" in field_name:
-                    key, lang = field_name.split("@", 1)
-                    translations.setdefault(lang, {})[key] = value
-            try:
-                toolkit.get_action("actor_registry_actor_merge")(
-                    {"user": g.user},
-                    {"keep_id": keep_id, "merge_id": merge_id, "fields": fields, "translations": translations},
-                )
-            except (toolkit.ValidationError, toolkit.ObjectNotFound) as error:
-                toolkit.h.flash_error(toolkit._("Could not merge the publishers: {0}").format(error))
-            else:
-                toolkit.h.flash_success(toolkit._("The publishers have been merged."))
-                return redirect(toolkit.url_for("actor_registry.actors_show", item_id=keep_id))
-
-    linked_a = registry_model.datasets_for_actor(actor_a_id)
-    linked_b = registry_model.datasets_for_actor(actor_b_id)
-    return toolkit.render(
-        "actor_registry/actors_merge.html",
-        extra_vars={
-            "actor_a": actor_a,
-            "actor_b": actor_b,
-            "fields": _merge_fields(actor_a, actor_b),
-            "values_a": _merge_values(actor_a),
-            "values_b": _merge_values(actor_b),
-            "field_labels": _merge_field_labels(actor_a, actor_b),
-            "linked_a": linked_a,
-            "linked_b": linked_b,
-        },
-    )
-
-
 @blueprint.route("/dataset/<package_id>/actor-link", methods=["POST"])
 def dataset_actor_link(package_id):
     """Let anyone who can edit this dataset fill in a missing publisher
@@ -1183,16 +1211,18 @@ def migrate_apply():
     except contact_migration.MigrationError as error:
         toolkit.h.flash_error(str(error))
     else:
-        if action == "skip":
+        if action == "skip" and done:
             toolkit.h.flash_success(toolkit.ungettext(
                 "{count} dataset skipped.", "{count} datasets skipped.", len(done)
             ).format(count=len(done)))
-        elif done:
+        elif action != "skip" and done:
             toolkit.h.flash_success(toolkit.ungettext(
                 "{count} dataset linked to {name}.", "{count} datasets linked to {name}.", len(done)
             ).format(count=len(done), name=contact_point.display_name))
         for title, message in failures:
-            toolkit.h.flash_error(toolkit._("Could not link {title}: {message}").format(title=title, message=message))
+            failed = (toolkit._("Could not skip {title}: {message}") if action == "skip"
+                      else toolkit._("Could not link {title}: {message}"))
+            toolkit.h.flash_error(failed.format(title=title, message=message))
     page = request.form.get("page", "1")
     return redirect(toolkit.url_for("actor_registry.migrate_index", page=page if page.isdigit() else 1))
 
@@ -1202,6 +1232,8 @@ def migrate_unskip():
     _require_migration_access()
     if contact_migration.unskip(g.user, request.form.get("dataset_id", "")):
         toolkit.h.flash_success(toolkit._("The dataset is back among the remaining ones."))
+    else:
+        toolkit.h.flash_error(toolkit._("The dataset could not be put back among the remaining ones."))
     return redirect(toolkit.url_for("actor_registry.migrate_index", show_skipped=1))
 
 

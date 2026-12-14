@@ -27,7 +27,7 @@ class CleanupError(Exception):
 
 def _datasets():
     sql = (
-        "SELECT id, name, title, owner_org, private, {publisher} AS publisher, "
+        "SELECT id, name, title, owner_org, private, creator_user_id, {publisher} AS publisher, "
         "{contacts} AS contacts FROM package WHERE state = 'active' "
         "ORDER BY lower(coalesce(nullif(title, ''), name)), name"
     ).format(publisher=registry_model.extra_text("publisher_actor_id"),
@@ -44,13 +44,12 @@ def survey(user):
     use and the references to missing records, each with ``total`` (all
     datasets) and ``datasets`` (the ones ``user`` may edit). Editors only see
     entries that concern at least one of their datasets."""
-    all_datasets, org_ids = contact_migration.editable_scope(user)
-    org_ids = set(org_ids)
+    scope = contact_migration.edit_scope(user)
     actors = {item.id: item for item in registry_model.all_actors(include_inactive=True)}
     contacts = {item.id: item for item in registry_model.all_contact_points(include_inactive=True)}
     publishers, contact_points, missing = {}, {}, {}
     for row in _datasets():
-        editable = all_datasets or row.owner_org in org_ids
+        editable = scope.includes(row)
         dataset = {"id": row.id, "name": row.name, "title": row.title or row.name}
         references = []
         publisher_id = (row.publisher or "").strip()
@@ -71,7 +70,7 @@ def survey(user):
                 entry["datasets"].append(dataset)
 
     def visible(entries):
-        rows = [entry for entry in entries.values() if all_datasets or entry["datasets"]]
+        rows = [entry for entry in entries.values() if scope.all or entry["datasets"]]
         return sorted(rows, key=lambda entry: ((entry["record"].display_name.casefold() if entry["record"] else ""),
                                                entry["kind"], entry["id"]))
 
@@ -157,7 +156,7 @@ def field_types():
 def _locked_links(package_id):
     """``(publisher, contact point ids)`` as stored, read with the dataset's row locked until
     the transaction ends."""
-    # Lock first, then read in a statement of its own: on CKAN 2.11 the links are in package_extra,
+    # Lock first, then read in a statement of its own: on CKAN 2.10 and 2.11 the links are in package_extra,
     # and a statement that had to wait for the lock would read them from before the wait.
     ckan_model.Session.execute(text("SELECT id FROM package WHERE id = :id FOR UPDATE"), {"id": package_id})
     sql = "SELECT {publisher} AS publisher, {contacts} AS contacts FROM package WHERE id = :id".format(

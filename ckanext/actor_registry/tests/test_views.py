@@ -147,34 +147,9 @@ def test_record_pages_have_an_edit_link_for_logged_in_users_only(app):
                          ("/contactpoints/cp-2", "data-contactpoint-edit-link")):
         assert marker not in app.get(page, headers=_auth_headers(guest)).body
 
-# 2026-09-10: This test originally asserted that POSTing without a
-# `_csrf_token` field returns 400. With CKAN's REMOTE_USER-based test auth
-# removed in 2.12 (see the module docstring above), every test in this file
-# now authenticates via an API token in the Authorization header -- and
-# CKAN 2.12 *deliberately* disables CSRF protection for any request
-# authenticated that way. From ckan/config/middleware/flask_app.py:
-#
-#     # this flag is used to disable CSRF protection for users logged in
-#     # via API token and **for anonymous users**.
-#     g.login_via_auth_header = True
-#     ...
-#     # Disable CSRF protection if user was logged in via the Authorization
-#     # header
-#     if g.get("login_via_auth_header"):
-#         ...
-#         csrf.exempt(dest)
-#
-# This is correct, intentional CKAN core behaviour, not a bug: CSRF is a
-# cookie/session hijacking risk, and a request authenticated by an explicit
-# Authorization header carries no ambient credential a third-party site
-# could replay, so exempting it is safe. It does mean this specific test
-# can no longer verify CSRF *enforcement* -- that only applies to
-# session-cookie-authenticated (i.e. real logged-in browser) requests,
-# which `app.set_session_user()` should exercise, but that helper leaves
-# every request anonymous in this environment (root cause not pinned down;
-# see the module docstring). Until that's resolved, this test instead
-# documents/pins the actual, secure token-auth behaviour: CSRF token is not
-# required, and is not a bypassable gap, for token-authenticated requests.
+# A request signed in with an API token carries no cookie a third-party site could replay, so CKAN does not check the
+# CSRF token for it (g.login_via_auth_header), and neither do the extension's pages. That the pages do check it for a
+# browser's form is tested in test_form_token.py.
 def test_quick_create_succeeds_without_csrf_token_when_using_api_token_auth(app):
     sysadmin = factories.SysadminWithToken()
 

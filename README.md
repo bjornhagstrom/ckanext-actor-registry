@@ -5,7 +5,7 @@
 Reusable publishers and contact points for CKAN metadata.
 
 > **Status: beta.** The documented features are complete and covered by an automated test
-> suite that runs against CKAN 2.11 and CKAN 2.12. The user interface is in English by default,
+> suite that runs against CKAN 2.10, 2.11 and 2.12. The user interface is in English by default,
 > with a Swedish translation catalog following the installation's locale settings. The extension
 > has not had a formal security audit and the database schema may still change between 0.x
 > releases (with migrations). Try it on a test installation first and review it before relying
@@ -406,7 +406,7 @@ Saving resolves the warning immediately, without leaving the page:
 
 ## Requirements and compatibility
 
-- CKAN 2.11.1 or later 2.11 releases, or CKAN 2.12; the full automated suite (including
+- CKAN 2.10, CKAN 2.11.1 or later 2.11 releases, or CKAN 2.12; the full automated suite (including
   the official DCAT-AP 3 SHACL validation) runs on all of them;
 - PostgreSQL, as required by CKAN;
 - `ckanext-scheming` for the included dataset form widgets; 3.1.0 is
@@ -414,7 +414,7 @@ Saving resolves the warning immediately, without leaving the page:
   are tested and a known deprecation warning on CKAN 2.12);
 - `ckanext-dcat` and RDFLib only when the optional RDF profile is enabled.
 
-CKAN 2.11.0 and 2.10 and older are not supported (2.11.0 could not be tested: its official
+CKAN 2.11.0 and 2.9 and older are not supported (2.11.0 could not be tested: its official
 image has no working pytest plugin).
 
 ## Installation
@@ -556,9 +556,10 @@ depends on the complete dataset schema, validation and profile configuration.
 - merging two publishers is the one exception and stays restricted to CKAN
   sysadmins, since it is destructive and re-points datasets across the
   whole catalog rather than just the acting user's own organization;
-- on CKAN 2.11, deployments must set `ckan.csrf_protection.ignore_extensions = false`
-  so CKAN validates the CSRF tokens included by the management and inline forms
-  (CKAN 2.12 has no such option: every form is protected);
+- the management and inline forms carry CKAN's CSRF token, and the extension's own
+  pages check it themselves, the same on CKAN 2.10, 2.11 and 2.12, whatever
+  `ckan.csrf_protection.ignore_extensions` is set to (requests signed in with an API
+  token are not checked, as in CKAN);
 - individual publisher and contact point display pages are readable wherever
   the CKAN site itself permits access;
 - input is validated on the server by one shared layer, for the forms, the inline
@@ -568,14 +569,29 @@ depends on the complete dataset schema, validation and profile configuration.
   links when CKAN's `h.is_url` accepts them; anything else is shown as plain text;
 - per-user convenience data stores only CKAN user IDs, the most recent
   publisher ID and recently used contact point IDs;
-- the dataset lists on a publisher's or contact point's page, on their "Show all"
-  pages and on the *To do* page only include private datasets that the
-  visitor may see: sysadmins, and members of the dataset's organization. The
-  totals shown follow the same rule, so a private dataset is never revealed by
-  a count. FYI: a user who was given access to a single private dataset through
-  CKAN's *dataset collaborators* feature (`ckan.auth.allow_dataset_collaborators`,
-  off by default) but is not a member of its organization does not see that
-  dataset in these lists; the dataset itself can still be opened directly;
+- the dataset lists on a publisher's or contact point's page and on their "Show
+  all" pages only include private datasets that the visitor may see: sysadmins,
+  and members of the dataset's organization. The totals shown follow the same
+  rule, so a private dataset is never revealed by a count. FYI: a user who was
+  given access to a single private dataset through CKAN's *dataset
+  collaborators* feature (`ckan.auth.allow_dataset_collaborators`, off by
+  default) but is not a member of its organization does not see that dataset in
+  these lists; the dataset itself can still be opened directly;
+- the *To do* page, its counts and the number next to it hold only the datasets
+  the user may edit, by CKAN's own rule for editing a dataset: those of
+  organizations where they may edit datasets, datasets without an organization
+  when CKAN lets them edit those and `ckan.auth.create_unowned_dataset` is on
+  (without it such a dataset cannot be saved, so it could not be fixed there),
+  and datasets they are a collaborator on as editor or admin when collaborators
+  are on, but never a private dataset without an organization (deleting an
+  organization can leave one behind): only its creator may read it, and CKAN
+  refuses to save a private dataset without an organization. Sysadmins see all
+  of them. The clean-up page and the migration use the same rule, and a skip in
+  the migration is only written for a dataset the user may edit. FYI: after an
+  organization is deleted, the datasets it leaves without an organization cannot
+  be saved, from *To do* or anywhere else, until the search index is rebuilt
+  (`ckan search-index rebuild`): CKAN still reads their old organization from
+  the index;
 - a publisher can also be permanently deleted (`/actors/<id>/delete`), sysadmin-
   only like merging. Datasets that had it as publisher have that field
   cleared; contact points it owned become standalone rather than being
@@ -700,21 +716,22 @@ sysadmins all of them. Every decision is logged in the
 actor_registry`).
 
 **A *To do* page (`/actor-registry/todo`).** The first page of the registry's
-menu lists the active datasets that are missing something, with a direct link to
-each one. By default it shows the datasets missing *either* a publisher or a
+menu lists the active datasets the user may edit that are missing something
+(sysadmins: all of them, others by CKAN's own rule for editing a dataset, as the
+number next to *To do* counts them), with a direct link to each one. By default it shows the datasets missing *either* a publisher or a
 contact point; the *Show datasets that lack* buttons narrow that to *Both* (the
 datasets nobody has touched yet), *Publisher* or *Contact point*. A search and
 filters on tags (a dataset has all the chosen ones) and organisations (it
 belongs to one of them) find datasets on one theme; a tag or organisation applies
-as soon as it is chosen. On each row the user may edit they choose what it lacks,
+as soon as it is chosen. On each row they choose what it lacks,
 and they can tick many rows and choose in the bar above or below the list what
 they should all get; one Save saves both, a row's own choice first. What is
 missing stands out, and what is set has an Edit link to the dataset's form;
 *Create new…* in a list adds a publisher or contact point there and then.
 Nothing already set is overwritten, leaving the page with something ticked or
 chosen but not saved asks first, and a save or a filter comes back to the list,
-not to the top of the page. The list is paginated, and private datasets only
-appear for people who may see them. While the migration is open, the page says how many of the datasets that lack a
+not to the top of the page. The list is paginated; on a narrow screen each row
+is shown as a block. While the migration is open, the page says how many of the datasets that lack a
 contact point were skipped there, with a link to them.
 
 **An inline fix on the dataset's own page.** Opening any dataset that is

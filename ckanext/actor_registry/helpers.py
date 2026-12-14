@@ -290,10 +290,9 @@ def todo_count():
         return 0
 
     def count():
-        all_datasets, org_ids = contact_migration.editable_scope(user)
         from ckanext.actor_registry import cleanup
         return model.linked_datasets("either", [], is_sysadmin=True, per_page=1,
-                                     only_org_ids=None if all_datasets else org_ids,
+                                     scope=contact_migration.edit_scope(user),
                                      field_types=cleanup.field_types())[1]
     return _once_per_request("todo", count)
 
@@ -305,7 +304,7 @@ def nav_item(endpoint, prefix, label, icon, count=0, pills=False):
     from flask import request
     # ``prefix`` may be a tuple: To do also covers the clean-up page, Contact points the migration (0.6.0).
     active = (request.endpoint or "").startswith(tuple(prefix) if isinstance(prefix, (list, tuple)) else prefix)
-    badge = Markup(' <span class="badge text-bg-warning" data-nav-count>{}</span>').format(count) if count else ""
+    badge = Markup(' <span class="badge bg-warning text-dark" data-nav-count>{}</span>').format(count) if count else ""
     link = Markup('<i class="fa fa-{}"></i> {}{}').format(icon, label, badge)
     if pills:
         return Markup('<li class="nav-item"><a class="nav-link{}" href="{}"{}>{}</a></li>').format(

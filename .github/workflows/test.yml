@@ -7,8 +7,8 @@ on:
 
 jobs:
   pytest:
-    # The suite runs against every supported CKAN release line: 2.11.1 (the oldest
-    # supported release), the newest 2.11 patch, and 2.12. CKAN 2.12 is
+    # The suite runs against every supported CKAN release line: the newest 2.10,
+    # 2.11.1 (the oldest supported 2.11), the newest 2.11 patch, and 2.12. CKAN 2.12 is
     # additionally run against ckanext-scheming's unreleased master, which is
     # the only version with explicit 2.12 support; that job may fail without
     # failing the build (an early warning about what the next release will
@@ -20,9 +20,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - ckan: "2.11.1"          # the oldest supported CKAN release
+          - ckan: "2.10"            # the newest 2.10 patch release
+            solr: "2.10"
+            label: scheming 3.1.0
+            scheming: "ckanext-scheming==3.1.0"
+            experimental: false
+          - ckan: "2.11.1"          # the oldest supported 2.11 release
             solr: "2.11"
-            label: scheming 3.1.0 (oldest supported CKAN)
+            label: scheming 3.1.0 (oldest supported 2.11)
             scheming: "ckanext-scheming==3.1.0"
             experimental: false
           - ckan: "2.11"            # the newest 2.11 patch release

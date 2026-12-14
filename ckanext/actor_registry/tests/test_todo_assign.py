@@ -2,6 +2,7 @@
 ticked rows, all with one Save (0.6.0)."""
 
 import pytest
+from bs4 import BeautifulSoup
 
 from ckan.tests import factories, helpers
 
@@ -181,7 +182,8 @@ def test_an_editor_can_only_set_on_their_own_datasets(app):
     mine, theirs = _dataset(own, title="Mine"), _dataset(_org(), title="Theirs")
     html = _get(app, editor, TODO)
     assert f'name="dataset_ids" value="{mine["id"]}"' in html
-    assert "Theirs" in html and f'value="{theirs["id"]}"' not in html
+    # Not listed at all (2026-12-14): To do lists what the editor may edit.
+    assert "Theirs" not in html and f'value="{theirs["id"]}"' not in html
 
 
 @_page_mark
@@ -205,14 +207,86 @@ def test_the_menu_shows_how_many_wait(app):
 
 
 @_page_mark
-def test_an_editors_number_counts_only_what_they_may_edit(app):
+def test_an_editor_sees_and_counts_only_what_they_may_edit(app):
+    """The list, its heading, the Missing choices and the filters count what the number in the menu counts, the
+    editor's own datasets (2026-12-14). Before, the page also listed another organisation's datasets (without a box)
+    and said 3 next to a 1. A sysadmin still sees them all."""
     editor = factories.UserWithToken()
-    _dataset(_org(users=[(editor, "editor")]), title="Mine")
+    own = _org(users=[(editor, "editor")])
+    _dataset(own, title="Mine")
     other = _org()
     for title in ("Theirs", "Theirs too"):
         _dataset(other, title=title)
-    html = _get(app, editor, TODO)
-    assert 'data-nav-count>1</span>' in html and "Theirs too" in html  # listed, but not counted
+    page = BeautifulSoup(_get(app, editor, TODO), "html.parser")
+    assert page.select_one("[data-nav-count]").get_text(strip=True) == "1"
+    assert [a.get_text(strip=True) for a in page.select("table tbody td.todo-title > a")] == ["Mine"]
+    assert "(1)" in page.select_one("#todo-list h2").get_text()
+    # "Mine" lacks both, so each choice lists it, and only it.
+    counts = [a.get_text(strip=True) for a in page.select('ul.nav-pills.align-items-center a.nav-link')]
+    assert counts == ["Both (1)", "Publisher (1)", "Contact point (1)", "Either (1)"]
+    assert [option["value"] for option in page.select("#todo-org option") if option["value"]] == [own["id"]]
+    assert page.select_one(f'#todo-org option[value="{own["id"]}"]').get_text(strip=True).endswith("(1)")
+    everything = BeautifulSoup(_get(app, factories.SysadminWithToken(), TODO), "html.parser")
+    assert len(everything.select("table tbody td.todo-title > a")) == 3
+
+
+def _listed(app, user):
+    """The titles To do lists for ``user`` and its number in the menu (0 without one)."""
+    page = BeautifulSoup(_get(app, user, TODO), "html.parser")
+    badge = page.select_one("[data-nav-count]")
+    return ([a.get_text(strip=True) for a in page.select("table tbody td.todo-title > a")],
+            int(badge.get_text(strip=True)) if badge else 0)
+
+
+@pytest.mark.ckan_config("ckan.auth.create_unowned_dataset", "true")
+@pytest.mark.ckan_config("ckan.auth.create_dataset_if_not_in_organization", "false")
+@_page_mark
+def test_an_unowned_dataset_is_listed_and_counted_for_an_editor(app):
+    # CKAN's package_update: a dataset without an organisation may be edited by anyone with create_dataset in some
+    # organisation (ckan/logic/auth/update.py, 2.10-2.12), so To do lists it for them, with a box, and counts it.
+    editor = factories.UserWithToken()
+    own = _org(users=[(editor, "editor")])
+    _dataset(own, title="Mine")
+    unowned = helpers.call_action("package_create", context={"user": factories.Sysadmin()["name"]},
+                                  name="unowned-dataset", title="Unowned", notes="Description.")
+    assert not unowned.get("owner_org")
+    assert _listed(app, editor) == (["Mine", "Unowned"], 2)
+    assert f'name="dataset_ids" value="{unowned["id"]}"' in _get(app, editor, TODO)
+    # A member, who may not create datasets, may not edit it here (with both settings on, anyone signed in could).
+    member = factories.UserWithToken()
+    _org(users=[(member, "member")])
+    assert _listed(app, member) == ([], 0)
+
+
+def _collaborate(user, dataset):
+    from ckan import model as ckan_model
+    ckan_model.Session.add(ckan_model.PackageMember(package_id=dataset["id"], user_id=user["id"], capacity="editor"))
+    ckan_model.Session.commit()
+
+
+@pytest.mark.ckan_config("ckan.auth.allow_dataset_collaborators", "true")
+@_page_mark
+def test_a_collaborators_dataset_is_listed_and_counted_when_collaborators_are_on(app):
+    # CKAN's package_update: with allow_dataset_collaborators, a collaborator as editor (or admin) may edit the
+    # dataset whatever its organisation. To do and its number follow, and so does the migration (can_migrate).
+    from ckanext.actor_registry import contact_migration
+    collaborator = factories.UserWithToken()
+    theirs = _dataset(_org(), title="Theirs")
+    _dataset(_org(), title="Not shared")
+    _collaborate(collaborator, theirs)
+    assert _listed(app, collaborator) == (["Theirs"], 1)
+    assert contact_migration.can_migrate(collaborator["name"])
+
+
+@pytest.mark.ckan_config("ckan.auth.allow_dataset_collaborators", "false")
+@_page_mark
+def test_a_collaborators_dataset_is_not_listed_when_collaborators_are_off(app):
+    from ckanext.actor_registry import contact_migration
+    collaborator = factories.UserWithToken()
+    theirs = _dataset(_org(), title="Theirs")
+    _collaborate(collaborator, theirs)
+    assert _listed(app, collaborator) == ([], 0)
+    assert not contact_migration.can_migrate(collaborator["name"])
 
 
 @_mark

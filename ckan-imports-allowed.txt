@@ -1,0 +1,8 @@
+# Parts of CKAN outside ckan.plugins and ckan.plugins.toolkit that this extension imports, each with a reason.
+# Checked by bin/check-ckan-imports. One line each: <path> <module or name>  # accepted|debt: reason
+# accepted: no public way on the CKAN versions this extension supports. debt: should change; the reason says to what.
+# Before adding a line, read ckan/plugins/toolkit.py in each supported CKAN version.
+
+* ckan.model  # accepted: the toolkit gives no model (only BaseModel): Session, Package, User and the tables of the extension
+ckanext/actor_registry/views.py ckan.lib.helpers.Page  # accepted: paging of lists; Page is not in the toolkit
+ckanext/actor_registry/views.py ckan.authz  # debt: is_sysadmin; toolkit.current_user.sysadmin or toolkit.check_access

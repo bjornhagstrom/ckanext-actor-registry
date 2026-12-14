@@ -49,9 +49,9 @@ Björn Hagström
 
 ## Compatibility
 
-CKAN 2.11.1 and later 2.11 releases, and CKAN 2.12. The full automated suite,
-including validation against the official DCAT-AP 3 SHACL shapes, runs on both
-release lines. CKAN 2.11.0 and 2.10 and older are not supported.
+CKAN 2.10, CKAN 2.11.1 and later 2.11 releases, and CKAN 2.12. The full automated suite,
+including validation against the official DCAT-AP 3 SHACL shapes, runs on all three
+release lines. CKAN 2.11.0 and 2.9 and older are not supported.
 
 ## Dependencies
 

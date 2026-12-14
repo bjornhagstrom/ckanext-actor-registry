@@ -479,9 +479,17 @@ msgstr[1] "{count} datamängder kopplades till {name}."
 msgid "Could not link {title}: {message}"
 msgstr "Kunde inte koppla {title}: {message}"
 
+#: ckanext/actor_registry/views.py
+msgid "Could not skip {title}: {message}"
+msgstr "Kunde inte hoppa över {title}: {message}"
+
 #: ckanext/actor_registry/views.py:1172
 msgid "The dataset is back among the remaining ones."
 msgstr "Datamängden finns åter bland dem som återstår."
+
+#: ckanext/actor_registry/views.py
+msgid "The dataset could not be put back among the remaining ones."
+msgstr "Datamängden kunde inte läggas tillbaka bland dem som återstår."
 
 #: ckanext/actor_registry/views.py:1185
 msgid ""
@@ -970,8 +978,8 @@ msgid "(empty)"
 msgstr "(tomt)"
 
 #: ckanext/actor_registry/templates/actor_registry/actors_merge.html:34
-msgid "Type to override the choice on the left"
-msgstr "Skriv för att skriva över valet till vänster"
+msgid "Replaces the choice"
+msgstr "Ersätter valet"
 
 #: ckanext/actor_registry/templates/actor_registry/actors_merge.html:42
 msgid "Merge the publishers"
@@ -1782,9 +1790,6 @@ msgstr "{count} markerade rader"
 msgid "Create new…"
 msgstr "Skapa ny…"
 
-#: ckanext/actor_registry/templates/actor_registry/todo.html:113
-msgid "Open each dataset to add what is missing."
-msgstr "Öppna respektive datamängd och lägg till det som saknas."
 
 #: ckanext/actor_registry/templates/actor_registry/todo.html:117
 msgid "Select"
@@ -1852,9 +1857,6 @@ msgstr "Utgivare saknas."
 #: ckanext/actor_registry/templates/actor_registry/snippets/dataset_actor_link_prompt.html:21
 msgid "Contact point missing."
 msgstr "Kontaktpunkt saknas."
-
-"Logga in med behörighet att redigera datamängden för att lägga till det "
-"som saknas."
 
 #: ckanext/actor_registry/templates/actor_registry/snippets/dataset_list.html:19
 #, python-brace-format

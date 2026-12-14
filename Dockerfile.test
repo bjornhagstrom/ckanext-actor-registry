@@ -1,4 +1,4 @@
-# The CKAN release line under test (2.11 or 2.12) and the versions of the two
+# The CKAN release line under test (2.10, 2.11 or 2.12) and the versions of the two
 # extensions the tests exercise. All three can be overridden at build time --
 # see docker-compose.test.yml and .github/workflows/test.yml.
 ARG CKAN_VERSION=2.12
@@ -15,6 +15,10 @@ ARG FLUENT_SPEC="ckanext-fluent @ https://github.com/ckan/ckanext-fluent/archive
 ARG EXTENSION_INSTALL_FLAG="-e"
 
 USER root
+
+# CKAN writes its JavaScript translations into its own tree when it starts. In the CKAN 2.10 image that folder is not the
+# test user's, so pytest stopped before the first test; later images do not need this.
+RUN if [ -d /srv/app/src/ckan/ckan/public/base/i18n ]; then chown -R ckan /srv/app/src/ckan/ckan/public/base/i18n; fi
 
 RUN pip install --no-cache-dir "${DCAT_SPEC}" && \
     pip install --no-cache-dir "${SCHEMING_SPEC}" && \

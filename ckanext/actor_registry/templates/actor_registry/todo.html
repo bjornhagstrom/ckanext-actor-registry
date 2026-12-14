@@ -1,11 +1,12 @@
 {#- To do (0.6.0): the datasets that lack a publisher and/or a contact point, where an editor sets
-    them. Each row the viewer may edit has a box and its own choices; the same bar above and below
+    them. The list holds only the datasets the viewer may edit (views._todo_scope, as the number
+    next to To do); each row has a box and its own choices; the same bar above and below
     the list holds the choices for the ticked rows, so it is seen at once and still at hand after a
     long list. One Save, in either bar, saves it all: every row's own choices, and the bar's choices
     on the ticked rows (a row's own choice comes first; views._todo_plan). Only what a row lacks can
     be chosen, and nothing already set is overwritten (cleanup.assign); what is set has an Edit link
     to the dataset's form, and what is missing stands out. ``assign`` comes from
-    views._assign_choices and is none when the viewer may edit none of the rows.
+    views._assign_choices.
     A search and filters on tags (all of them) and organisations (any of them) narrow the list, so
     datasets on one theme can get the same publisher or contact point at once. Every link and form
     of the page leads back to the filters or the list, not to the top of the page, and the messages
@@ -73,7 +74,7 @@
 </form>
 {% if facets.chosen %}
 <ul class="list-unstyled d-flex flex-wrap gap-2 mb-2" aria-label="{{ _('Chosen filters') }}" data-todo-chosen>
-  {% for item in facets.chosen %}<li><a class="badge rounded-pill text-bg-light border text-decoration-none" href="{{ item.url }}">{{ item.label }} <span aria-hidden="true">×</span><span class="visually-hidden"> {{ _('Remove') }}</span></a></li>{% endfor %}
+  {% for item in facets.chosen %}<li><a class="badge rounded-pill bg-light text-dark border text-decoration-none" href="{{ item.url }}">{{ item.label }} <span aria-hidden="true">×</span><span class="visually-hidden"> {{ _('Remove') }}</span></a></li>{% endfor %}
 </ul>
 {% endif %}
 {% if facets.tags or filters.tag or facets.organizations or filters.org %}
@@ -98,7 +99,6 @@
 {% if not data.rows %}
 <p>{{ _('No datasets match the filters.') if filters else _('Nothing to do here.') }}</p>
 {% else %}
-{% if assign %}
 <form method="post" action="{{ h.url_for('actor_registry.todo_assign') }}" data-assign-links
       data-i18n-leave="{{ _('You have changes on this page that are not saved ({details}). Leave the page anyway?') }}"
       data-i18n-chosen-one="{{ _('1 row with a choice') }}"
@@ -112,36 +112,33 @@
 {% for tag in filters.tag or [] %}<input type="hidden" name="tag" value="{{ tag }}">{% endfor %}
 {% for org in filters.org or [] %}<input type="hidden" name="org" value="{{ org }}">{% endfor %}
 {{ bar('top') }}
-{% else %}
-<p>{{ _('Open each dataset to add what is missing.') }}</p>
-{% endif %}
 <div class="table-responsive">
-<table class="table align-middle">
-  <thead><tr>{% if assign %}<th scope="col"><span class="visually-hidden">{{ _('Select') }}</span></th>{% endif %}<th scope="col">{{ _('Dataset') }}</th><th scope="col">{{ _('Publisher') }}</th><th scope="col">{{ _('Contact point') }}</th></tr></thead>
+{#- On a narrow screen (todo.css) each row is a block and each cell says which column it is (data-label). -#}
+{% set column = {'select': _('Select'), 'dataset': _('Dataset'), 'publisher': _('Publisher'), 'contact_point': _('Contact point')} %}
+<table class="table align-middle todo-table">
+  <thead><tr><th scope="col"><span class="visually-hidden">{{ _('Select') }}</span></th><th scope="col">{{ _('Dataset') }}</th><th scope="col">{{ _('Publisher') }}</th><th scope="col">{{ _('Contact point') }}</th></tr></thead>
   <tbody>
   {% for dataset in data.rows %}
-  {% set editable = assign and dataset.id in assign.ids %}
   {# Edit opens the dataset's form at the field itself. #}
-  {% macro edit_link(field) %}{% if editable %} <a class="small ms-1" href="{{ h.url_for('dataset.edit', id=dataset.name, _anchor='field-' ~ field) }}" data-todo-edit>{{ _('Edit') }}<span class="visually-hidden"> {{ dataset.title }}</span></a>{% endif %}{% endmacro %}
+  {% macro edit_link(field) %} <a class="small ms-1" href="{{ h.url_for('dataset.edit', id=dataset.name, _anchor='field-' ~ field) }}" data-todo-edit>{{ _('Edit') }}<span class="visually-hidden"> {{ dataset.title }}</span></a>{% endmacro %}
   <tr data-assign-row="{{ dataset.id }}">
-    {% if assign %}<td>{% if editable %}<input type="checkbox" class="form-check-input" name="dataset_ids" value="{{ dataset.id }}" aria-label="{{ _('Select {title}').format(title=dataset.title) }}" data-assign-dataset>{% endif %}</td>{% endif %}
-    <td class="todo-title">
+    <td class="todo-select" data-label="{{ column.select }}"><input type="checkbox" class="form-check-input" name="dataset_ids" value="{{ dataset.id }}" aria-label="{{ _('Select {title}').format(title=dataset.title) }}" data-assign-dataset></td>
+    <td class="todo-title" data-label="{{ column.dataset }}">
       <a href="{{ h.url_for('dataset.read', id=dataset.name) }}">{{ dataset.title }}</a>{% if dataset.private %} <span class="dataset-private badge bg-secondary"><i class="fa fa-lock" aria-hidden="true"></i> {{ _('Private') }}</span>{% endif %}
-      <span class="badge text-bg-info" hidden data-unsaved-badge>{{ _('Not saved') }}</span>
+      <span class="badge bg-info text-dark" hidden data-unsaved-badge>{{ _('Not saved') }}</span>
       <div class="text-muted small">{% if dataset.organization %}{{ dataset.organization }}{% endif %}{% if dataset.organization and dataset.modified %} · {% endif %}{% if dataset.modified %}{{ _('Updated {date}').format(date=h.render_datetime(dataset.modified)) }}{% endif %}</div>
     </td>
-    {% if not dataset.publisher_field %}<td><span class="text-muted">{{ _('No such field') }}</span></td>
-    {% elif dataset.has_publisher %}<td><span data-assign-current>{{ dataset.publisher_name or _('Set') }}</span>{{ edit_link('publisher_actor_id') }}</td>
-    {% else %}<td class="todo-missing" data-todo-missing>{% if editable %}{{ choices('publisher_for_' ~ dataset.id, 'publisher-for-' ~ dataset.id, _('Publisher of {title}').format(title=dataset.title), assign.actors, 'publisher', label_hidden=true, small=true) }}{% else %}{{ _('Missing') }}{% endif %}</td>{% endif %}
-    {% if not dataset.contact_point_field %}<td><span class="text-muted">{{ _('No such field') }}</span></td>
-    {% elif dataset.has_contact_point %}<td><span data-assign-current>{{ dataset.contact_point_names|select|join(', ') or _('Set') }}</span>{{ edit_link('contact_point_ids') }}</td>
-    {% else %}<td class="todo-missing" data-todo-missing>{% if editable %}{{ choices('contact_point_for_' ~ dataset.id, 'contact-point-for-' ~ dataset.id, _('Contact point of {title}').format(title=dataset.title), assign.contact_points, 'contact_point', label_hidden=true, small=true, option_label=contact_point_label) }}{% else %}{{ _('Missing') }}{% endif %}</td>{% endif %}
+    {% if not dataset.publisher_field %}<td data-label="{{ column.publisher }}"><span class="text-muted">{{ _('No such field') }}</span></td>
+    {% elif dataset.has_publisher %}<td data-label="{{ column.publisher }}"><span data-assign-current>{{ dataset.publisher_name or _('Set') }}</span>{{ edit_link('publisher_actor_id') }}</td>
+    {% else %}<td class="todo-missing" data-todo-missing data-label="{{ column.publisher }}">{{ choices('publisher_for_' ~ dataset.id, 'publisher-for-' ~ dataset.id, _('Publisher of {title}').format(title=dataset.title), assign.actors, 'publisher', label_hidden=true, small=true) }}</td>{% endif %}
+    {% if not dataset.contact_point_field %}<td data-label="{{ column.contact_point }}"><span class="text-muted">{{ _('No such field') }}</span></td>
+    {% elif dataset.has_contact_point %}<td data-label="{{ column.contact_point }}"><span data-assign-current>{{ dataset.contact_point_names|select|join(', ') or _('Set') }}</span>{{ edit_link('contact_point_ids') }}</td>
+    {% else %}<td class="todo-missing" data-todo-missing data-label="{{ column.contact_point }}">{{ choices('contact_point_for_' ~ dataset.id, 'contact-point-for-' ~ dataset.id, _('Contact point of {title}').format(title=dataset.title), assign.contact_points, 'contact_point', label_hidden=true, small=true, option_label=contact_point_label) }}</td>{% endif %}
   </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
-{% if assign %}
 {{ bar('bottom') }}
 </form>
 {#- "Create new…" in a list opens one of these (assign-links.js); it is saved at once, like the dataset form's quick create,
@@ -164,7 +161,6 @@
   <button type="button" class="btn btn-link" data-create-cancel>{{ _('Cancel') }}</button>
 </dialog>
 {% endfor %}
-{% endif %}
 {{ pager.pager() }}
 {% endif %}
 {% endblock %}

@@ -31,6 +31,7 @@
       var save = root.querySelector('[data-contactpoints-save]');
       var form = root.querySelector('[data-contactpoints-form]');
       var error = root.querySelector('[data-contactpoints-error]');
+      var editNote = root.querySelector('[data-contactpoints-edit-note]');
       if (!select || !preview) return;
 
       function row(label, value, href) {
@@ -101,6 +102,26 @@
       render();
       if (!toggle || !panel || !form || !save) return;
 
+      // A publisher made or renamed in the publisher panel (actor-quick-create.js) is offered under "Belongs to
+      // organization" at once, in its place in the A-Z order after "No link".
+      document.addEventListener('actor-registry:publisher-saved', function (event) {
+        var detail = event.detail || {};
+        if (!detail.id || !detail.name) return;
+        Array.prototype.forEach.call(root.querySelectorAll('select[data-field="actor_id"]'), function (choice) {
+          // A renamed one moves to its new place, and stays chosen if it was.
+          var chosen = choice.value === detail.id;
+          var option = Array.prototype.filter.call(choice.options, function (item) { return item.value === detail.id; })[0];
+          if (option) choice.removeChild(option);
+          else { option = document.createElement('option'); option.value = detail.id; }
+          option.textContent = detail.name;
+          var after = Array.prototype.filter.call(choice.options, function (item) {
+            return item.value && item.textContent.trim().localeCompare(detail.name, undefined, {sensitivity: 'base'}) > 0;
+          })[0];
+          choice.insertBefore(option, after || null);
+          if (chosen) choice.value = detail.id;
+        });
+      });
+
       // The name in other languages (0.7.0): the option carries them as JSON, the panel's inputs as data-translation.
       function fillTranslations(option) {
         var names = {};
@@ -125,6 +146,8 @@
       function resetToCreateMode() {
         delete panel.dataset.editingId;
         if (panelTitle) panelTitle.textContent = i18n.createTitle;
+        // "Editing here updates the contact point everywhere it is used" is about editing, not about a new one.
+        if (editNote) editNote.hidden = true;
         save.textContent = i18n.saveCreate;
         // A select goes back to its first choice (Organization; No link): a blank value would leave it empty,
         // and the save would then fail on a field that does not look required (browser test 2026-11-25).
@@ -138,6 +161,7 @@
         error.hidden = true;
         panel.dataset.editingId = option.value;
         if (panelTitle) panelTitle.textContent = i18n.editTitle;
+        if (editNote) editNote.hidden = false;
         save.textContent = i18n.saveEdit;
         // The default name, not the text shown: that is the name in the page's language, and saving it would
         // replace the default name with a translation (0.7.0).
@@ -185,8 +209,11 @@
         var payload = new FormData();
         form.querySelectorAll('[data-field]').forEach(function (field) { payload.append(field.dataset.field, field.value); });
         appendTranslations(payload);
-        var csrf = form.querySelector('input[name="_csrf_token"]');
-        if (csrf) payload.append('_csrf_token', csrf.value);
+        // The token field's name is the site's (WTF_CSRF_FIELD_NAME), as CKAN's own modules read it.
+        var csrfMeta = document.querySelector('meta[name="csrf_field_name"]');
+        var csrfField = (csrfMeta && csrfMeta.getAttribute('content')) || '_csrf_token';
+        var csrf = form.querySelector('input[name="' + csrfField + '"]');
+        if (csrf) payload.append(csrfField, csrf.value);
         var editingId = panel.dataset.editingId || '';
         var endpoint = editingId
           ? root.dataset.editEndpointTemplate.replace('__ID__', encodeURIComponent(editingId))

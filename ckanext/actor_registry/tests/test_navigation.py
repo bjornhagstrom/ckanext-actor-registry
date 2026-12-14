@@ -82,7 +82,8 @@ def test_to_do_shows_a_number_when_something_waits_and_the_migration_tab_too(app
     # Both datasets also lack a contact point, so both are on To do, plus the one to clean up.
     assert _counts(_get(app, sysadmin, "/actors")) == {"To": "3"}
     # Contact points has no number in the menu (it would count datasets); the tab has it.
-    assert 'Create contact points from the datasets <span class="badge text-bg-warning">1</span>' in _get(app, sysadmin, "/contactpoints?list=1")
+    assert ('Create contact points from the datasets <span class="badge bg-warning text-dark">1</span>'
+            in _get(app, sysadmin, "/contactpoints?list=1"))
 
 
 @_page_mark
@@ -157,3 +158,14 @@ def test_the_show_inactive_box_appears_only_when_there_are_inactive_contact_poin
     html = _get(app, sysadmin, url="/contactpoints")
     assert 'name="show_inactive"' in html and "Old Desk" not in html
     assert "Old Desk" in _get(app, sysadmin, url="/contactpoints?show_inactive=1")
+
+
+def test_no_colour_class_that_ckan_2_10_and_2_11_lack():
+    """``text-bg-*`` came with Bootstrap 5.2; CKAN 2.10 and 2.11 ship 5.1.3, where it does not exist, so the number
+    next to To do was white on white, seen only by a screen reader (browser test on CKAN 2.10, 2026-12-14).
+    ``bg-* text-dark`` is the same in 5.1 and later."""
+    from pathlib import Path
+    package = Path(__file__).resolve().parents[1]
+    offenders = [str(path.relative_to(package)) for pattern in ("templates/**/*.html", "*.py", "assets/**/*.js")
+                 for path in package.glob(pattern) if "text-bg-" in path.read_text(encoding="utf-8")]
+    assert offenders == []

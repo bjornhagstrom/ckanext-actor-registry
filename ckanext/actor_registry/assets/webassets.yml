@@ -26,6 +26,13 @@ actor-merge-select:
   extra:
     preload:
       - base/main
+actor-merge-fields:
+  output: actor_registry/%(version)s_actor-merge-fields.js
+  contents:
+    - js/actor-merge-fields.js
+  extra:
+    preload:
+      - base/main
 assign-links:
   output: actor_registry/%(version)s_assign-links.js
   contents:

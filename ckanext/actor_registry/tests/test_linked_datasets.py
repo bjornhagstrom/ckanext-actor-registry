@@ -360,14 +360,15 @@ def test_a_dataset_with_only_a_contact_point_or_only_a_publisher_is_not_unlinked
     assert _todo_links(page) == ["Ingenting"]
 
 
-def test_unlinked_list_hides_private_datasets_from_non_members(app, org):
+def test_unlinked_list_shows_a_user_only_what_they_may_edit(app, org):
+    # To do lists only the datasets the user may edit (2026-12-14): an outsider sees neither, public or private.
     _dataset(org, "Publik olänkad")
     _dataset(org, "Hemlig olänkad", private=True)
     outsider = factories.UserWithToken()
 
     html = app.get("/actor-registry/todo", headers=_headers(outsider)).get_data(as_text=True)
 
-    assert "Publik olänkad" in html and "Hemlig olänkad" not in html
+    assert "Publik olänkad" not in html and "Hemlig olänkad" not in html and "Nothing to do here." in html
 
 
 def test_the_registry_pages_do_not_use_the_search_index(app, org, monkeypatch):
